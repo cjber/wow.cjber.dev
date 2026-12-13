@@ -1,4 +1,5 @@
-// The tools' continent maps: the WebP headers must match maps.json, and every zone box must reach the image.
+// The tools' continent maps: the WebP headers must match maps.json, named travel places must project into their
+// map image and zone box, and every zone box must reach the image.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
@@ -7,13 +8,26 @@ import path from "node:path";
 
 const data = fileURLToPath(new URL("../site/tools/data/", import.meta.url));
 const maps = JSON.parse(readFileSync(path.join(data, "maps.json"), "utf8"));
+const travel = JSON.parse(readFileSync(path.join(data, "travel.json"), "utf8"));
+const places = new Map(travel.places.map((place) => [place.id, place]));
 const LIMIT = 900 * 1024;
 
-// Stormwind and Orgrimmar, in the world yards the walking map uses (x north, y west).
-const LANDMARKS = [
-  { map: "0", name: "Stormwind", x: -8833, y: 479 },
-  { map: "1", name: "Orgrimmar", x: 1677, y: -4315 },
+// Travel places by their travel.json id, with the zone box the place must sit inside. The Skyborne map carries no
+// zone boxes, so its place is only checked against the image.
+const KNOWN_PLACES = [
+  { map: "0", place: "taxi2", zone: "Elwynn Forest" }, // Stormwind
+  { map: "0", place: "dock2", zone: "Stranglethorn Vale" }, // Booty Bay
+  { map: "0", place: "portal6", zone: "Ironforge" },
+  { map: "0", place: "taxi67", zone: "Eastern Plaguelands" }, // Light's Hope Chapel
+  { map: "1", place: "taxi39", zone: "Tanaris" }, // Gadgetzan
+  { map: "1", place: "taxi23", zone: "Durotar" }, // Orgrimmar
+  { map: "2991", place: "dock23", zone: null }, // Zephras Isle
 ];
+
+// The contract's image mapping: px = (yMax - y) / res, py = (xMax - x) / res.
+function project(map, x, y) {
+  return { column: (map.yMax - y) / map.res, row: (map.xMax - x) / map.res };
+}
 
 // The canvas size from a WebP header, whichever of the three chunk types carries it.
 function webpSize(buffer) {
@@ -61,26 +75,45 @@ test("every continent has a map with a name and a WebP that fits the size limit"
   assert.equal(maps["2991"].name, "Zephras Isle", "the Skyborne map is named in the walking data");
 });
 
-test("map bounds agree with the image size", () => {
-  for (const [id, map] of Object.entries(maps)) {
-    const xMin = map.xMax - map.height * map.res;
-    const yMin = map.yMax - map.width * map.res;
-    assert.ok(Math.abs((map.xMax - xMin) - map.height * map.res) < 1e-6, `map ${id} x extent`);
-    assert.ok(Math.abs((map.yMax - yMin) - map.width * map.res) < 1e-6, `map ${id} y extent`);
-    assert.ok(xMin < map.xMax && yMin < map.yMax, `map ${id} bounds are inverted`);
+test("known places project inside their map image and their zone box", () => {
+  for (const { map: mapId, place: placeId, zone: zoneName } of KNOWN_PLACES) {
+    const map = maps[mapId];
+    assert.ok(map, `map ${mapId} is missing from maps.json`);
+    const place = places.get(placeId);
+    assert.ok(place, `place ${placeId} is missing from travel.json`);
+    assert.equal(place.map, Number(mapId), `${place.name} belongs to map ${mapId}`);
+    const { column, row } = project(map, place.x, place.y);
+    assert.ok(column >= 0 && column <= map.width, `${place.name} column ${column.toFixed(1)} is outside 0..${map.width}`);
+    assert.ok(row >= 0 && row <= map.height, `${place.name} row ${row.toFixed(1)} is outside 0..${map.height}`);
+    if (zoneName === null) {
+      assert.equal(map.zones.length, 0, `map ${mapId} has zone boxes, so its place should name one`);
+      continue;
+    }
+    const zone = map.zones.find((candidate) => candidate.name === zoneName);
+    assert.ok(zone, `map ${mapId} has no zone named ${zoneName}`);
+    assert.ok(
+      place.x >= zone.minX && place.x <= zone.maxX && place.y >= zone.minY && place.y <= zone.maxY,
+      `${place.name} at ${place.x},${place.y} is outside the ${zoneName} box`,
+    );
   }
 });
 
-test("Stormwind and Orgrimmar fall inside their maps", () => {
-  for (const landmark of LANDMARKS) {
-    const map = maps[landmark.map];
-    assert.ok(map, `map ${landmark.map} is missing`);
-    const column = (map.yMax - landmark.y) / map.res;
-    const row = (map.xMax - landmark.x) / map.res;
-    assert.ok(
-      column >= 0 && column <= map.width && row >= 0 && row <= map.height,
-      `${landmark.name} draws at ${column.toFixed(0)},${row.toFixed(0)}, outside ${map.width}x${map.height}`,
-    );
+test("north is above south and west is left of east on every map", () => {
+  for (const [mapId, map] of Object.entries(maps)) {
+    const here = travel.places.filter((place) => place.map === Number(mapId));
+    assert.ok(here.length >= 2, `map ${mapId} has fewer than two travel places to orient by`);
+    for (const a of here) {
+      for (const b of here) {
+        const from = project(map, a.x, a.y);
+        const to = project(map, b.x, b.y);
+        if (a.x > b.x) {
+          assert.ok(from.row < to.row, `${a.name} is north of ${b.name}, so it must draw above it`);
+        }
+        if (a.y > b.y) {
+          assert.ok(from.column < to.column, `${a.name} is west of ${b.name}, so it must draw left of it`);
+        }
+      }
+    }
   }
 });
 

@@ -1,9 +1,11 @@
 -- Export profession recipe, fee and price facts for the tools site from SkillUp Forever's bundled data.
--- Usage: luajit scripts/tools-data/professions.lua <dir holding the addon checkouts> <ItemSparse.csv or wowmock dir> <SpellCooldowns.csv> <out dir> [SkillLineAbility.csv]
+-- Usage: luajit scripts/tools-data/professions.lua <dir holding the addon checkouts> <ItemSparse.csv> <SpellCooldowns.csv> <out dir> [SkillLineAbility.csv]
 -- The addon's directory is <dir>/skillup-forever; its Data/*.lua are loaded the way the addon loads them,
--- as chunks called with (name, ns). Item names come from ItemSparse Display_lang, the same pinned build the
--- addon's data was generated from (1.60.1.71346); a directory is searched for that build, else its closest
--- build in the same series, and the choice is reported on stderr.
+-- as chunks called with (name, ns). ItemSparse is the pinned build's client table,
+-- https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346 : Display_lang names every reagent and output,
+-- and SellPrice is what a vendor pays for it. A SellPrice of 0 stays null; a missing row stays null. The
+-- addon's own ItemSellPrices covers crafted outputs only, so the client table is the only source for reagent
+-- sell values. Vendor buy prices still come from Data/Vendor.lua.
 --
 -- SpellCooldowns is the pinned build's table,
 -- https://wago.tools/db2/SpellCooldowns/csv?build=1.60.1.71346, or the nearest 1.60.1 build that has it.
@@ -23,7 +25,7 @@
 -- (Core/Live.lua) and carries 1 as its bundled default. The pinned table is read for that value anyway, so a
 -- later build that grants more exports it.
 local addonRoot, itemArg, cooldownArg, outDir, abilityArg = arg[1], arg[2], arg[3], arg[4], arg[5]
-assert(addonRoot and itemArg and cooldownArg and outDir, "usage: professions.lua <dir holding the addon checkouts> <ItemSparse.csv or wowmock dir> <SpellCooldowns.csv> <out dir> [SkillLineAbility.csv]")
+assert(addonRoot and itemArg and cooldownArg and outDir, "usage: professions.lua <dir holding the addon checkouts> <ItemSparse.csv> <SpellCooldowns.csv> <out dir> [SkillLineAbility.csv]")
 addonRoot = addonRoot:gsub("/+$", "")
 outDir = outDir:gsub("/+$", "")
 local dataDir = addonRoot .. "/skillup-forever/Data"
@@ -60,43 +62,9 @@ local function shellQuote(text)
 	return "'" .. text:gsub("'", "'\\''") .. "'"
 end
 
-local function readDir(path)
-	local pipe = assert(io.popen("ls -1 " .. shellQuote(path) .. " 2>/dev/null"))
-	local names = {}
-	for line in pipe:lines() do
-		names[#names + 1] = line
-	end
-	pipe:close()
-	return names
-end
-
--- The ItemSparse file, or the closest 1.60.1 build under a wowmock directory when the pinned one is absent.
-local itemFile
-if itemArg:match("%.csv$") then
-	assert(exists(itemArg), "missing " .. itemArg)
-	itemFile = itemArg
-elseif exists(itemArg .. "/ItemSparse.csv") then
-	itemFile = itemArg .. "/ItemSparse.csv"
-else
-	local series, wanted = pinned:match("^(%d+%.%d+%.%d+)%.(%d+)$")
-	assert(series, "Data/Thresholds.lua build " .. pinned .. " is not a four-part build number")
-	wanted = tonumber(wanted)
-	local best, distance
-	for _, name in ipairs(readDir(itemArg)) do
-		local build, count = name:match("^(%d+%.%d+%.%d+%.(%d+))$")
-		if build and build:sub(1, #series + 1) == series .. "." and exists(itemArg .. "/" .. name .. "/ItemSparse.csv") then
-			local gap = math.abs(tonumber(count) - wanted)
-			if not distance or gap < distance then
-				best, distance = build, gap
-			end
-		end
-	end
-	assert(best, "no ItemSparse.csv in " .. itemArg .. " or any " .. series .. " build below it")
-	itemFile = itemArg .. "/" .. best .. "/ItemSparse.csv"
-	if best ~= pinned then
-		io.stderr:write("note: ItemSparse.csv for " .. pinned .. " is absent; using " .. best .. "\n")
-	end
-end
+-- The pinned client table: names and vendor sell prices for every exported item.
+assert(itemArg:match("%.csv$") and exists(itemArg), "missing ItemSparse.csv " .. itemArg)
+local itemFile = itemArg
 
 -- The pinned build's SkillLineAbility, cached by the addon's tools/gen_thresholds.py. It names the recipes
 -- learned with a profession and each craft's skill points; without it no recipe can be called known.
@@ -114,7 +82,7 @@ if not abilityFile then
 end
 assert(
 	abilityFile and exists(abilityFile),
-	"missing SkillLineAbility-" .. pinned .. ".csv; run the addon's tools/gen_thresholds.py or pass the cached table as the fourth argument"
+	"missing SkillLineAbility-" .. pinned .. ".csv; run the addon's tools/gen_thresholds.py or pass the cached table as the fifth argument"
 )
 
 local function csvFields(line)
@@ -161,12 +129,15 @@ end
 local itemColumns = columns(itemFile)
 local itemIdColumn = assert(itemColumns.ID, "ItemSparse has no ID column")
 local itemNameColumn = assert(itemColumns.Display_lang, "ItemSparse has no Display_lang column")
+local itemSellColumn = assert(itemColumns.SellPrice, "ItemSparse has no SellPrice column")
 local itemNames = {}
+local itemSellPrices = {}
 for line in io.lines(itemFile) do
 	local fields = csvFields((line:gsub("\r$", "")))
 	local id = tonumber(fields[itemIdColumn])
 	if id then
 		itemNames[id] = fields[itemNameColumn]
+		itemSellPrices[id] = tonumber(fields[itemSellColumn])
 	end
 end
 
@@ -240,8 +211,8 @@ end
 local RANK_SPAN = 75
 local GATHERING = { [182] = true, [356] = true, [393] = true }
 
--- The rank ladder above Apprentice, built the way Core/Plan.lua's NextRanks builds it: a quest wins, then a
--- book, then a trainer's own rank, and it stops at the first missing cap.
+-- The rank ladder above Apprentice: a quest wins, then a book, then a trainer's own rank, and it stops at the
+-- first missing cap.
 local function ranksOf(skillLine)
 	local byCap = {}
 	for _, row in ipairs(ns.RankQuests[skillLine] or {}) do
@@ -250,14 +221,14 @@ local function ranksOf(skillLine)
 		if held and (held.fee ~= 0 or held.skill ~= skill or held.level ~= level) then
 			error(string.format("skill line %d cap %d differs by side and cannot be one row", skillLine, cap))
 		end
-		byCap[cap] = { cap = cap, fee = 0, skill = skill, level = level }
+		byCap[cap] = held or { cap = cap, fee = 0, skill = skill, level = level }
 	end
 	for _, row in ipairs(ns.RankBooks[skillLine] or {}) do
 		local cap, book, price, skill, level = row[1], row[2], row[3], row[4], row[5]
-		byCap[cap] = { cap = cap, fee = ns.VendorPrices[book] or price, skill = skill, level = level }
+		byCap[cap] = byCap[cap] or { cap = cap, fee = ns.VendorPrices[book] or price, skill = skill, level = level }
 	end
 	for _, row in ipairs(ns.TrainerRanks[skillLine] or {}) do
-		byCap[row[1]] = { cap = row[1], fee = row[2], skill = row[3], level = row[4] }
+		byCap[row[1]] = byCap[row[1]] or { cap = row[1], fee = row[2], skill = row[3], level = row[4] }
 	end
 	local ranks, cap = {}, RANK_SPAN
 	while byCap[cap + RANK_SPAN] do
@@ -302,6 +273,15 @@ local function itemName(itemID)
 		return name
 	end
 	return "Unknown item " .. itemID
+end
+
+-- What a vendor pays for it. A real price of 0 buys nothing, so it stays null as missing data does.
+local function itemSellPrice(itemID)
+	local copper = itemSellPrices[itemID]
+	if not copper or copper <= 0 then
+		return nil
+	end
+	return copper
 end
 
 local professionName = {}
@@ -522,7 +502,7 @@ for _, profession in ipairs(professions) do
 		put(',"vendor":')
 		optionalNumber(ns.VendorPrices[itemID])
 		put(',"sell":')
-		optionalNumber(ns.ItemSellPrices[itemID])
+		optionalNumber(itemSellPrice(itemID))
 		put("}")
 	end
 	put("}}\n")

@@ -14,9 +14,17 @@ Spawns come from CMaNGOS classic-db 22b51464f1625f6ef6275771de1f5466c6f5d19e (GP
 gameobject_template to gameobject by exact name, on maps 0 (Eastern Kingdoms) and 1 (Kalimdor). Fetch
 the dump once from
 https://raw.githubusercontent.com/cmangos/classic-db/22b51464f1625f6ef6275771de1f5466c6f5d19e/Full_DB/ClassicDB_1_12_1_z2815.sql.gz
-A spawn row whose ID is 0 holds one of its gameobject_spawn_entry rows at random, so each of those nodes
-is recorded at the point. A pooled spawn (pool_gameobject) keeps its own node and position: only one
-member of a pool is up at a time, and each member is a node of its own.
+A gameobject row with ID 0 takes its template from its gameobject_spawn_entry rows, or, when it has none,
+from its spawn group (spawn_group Type 1 gameobjects, spawn_group_spawn and spawn_group_entry). A group
+member comes up as one of the group's entries, chosen at spawn time, so every node in the group is
+recorded at that point. Chance, MinCount and MaxCount weight and cap that choice (CMaNGOS mangos-classic
+SpawnGroup::GetEligibleEntry); each node group here holds MaxCount 0 on every entry, so no entry is
+excluded. A row with an ID of its own keeps it: the group only supplies the template of an ID 0 row. A
+pooled spawn (pool_gameobject) keeps its own node and position: only one member of a pool is up at a
+time, and each member is a node of its own.
+
+Every ID 0 spawn on the continents whose entries include a node is counted: the run prints how many
+resolved, and the only ones left out are those the client places outside every zone.
 
 The output is world yards, x growing north and y growing west, rounded to whole yards and deduplicated
 within a node and zone. Positions from SmallNodes.lua come from Wowhead map percent: map x runs west to
@@ -33,10 +41,10 @@ needs one ID per name, so the smaller nodes take that ID plus 10000: 10201 Poor 
 Peacebloom and 10402 Stunted Silverleaf.
 
 "missing" lists every node the addon knows by ID that has no known spawn position: the nodes new in
-WoW: Forever (Demonsage, Heavy Thorium Vein, Marefoil, which the classic dump predates), and the nodes
-the dump carries no spawn rows for (Incendicite Mineral Vein, Lesser Bloodstone Deposit, both Obsidian
-Chunks, and six Ooze Covered nodes). Two node names have no GatherMate2 ID, so no file of this shape can
-hold them: Ooze Covered Iron Deposit, which the dump has no spawns for either, and Hakkari Thorium Vein,
+WoW: Forever (Demonsage, Heavy Thorium Vein, Marefoil, which the classic dump predates), Indurium
+Mineral Vein, which the dump places only inside Uldaman, and both Obsidian Chunks, which have no spawn
+rows in the dump. Two node names have no GatherMate2 ID, so no file of this shape can hold them: Ooze
+Covered Iron Deposit, which the dump gives no spawn rows or group entries, and Hakkari Thorium Vein,
 which spawns only inside Zul'Gurub.
 """
 
@@ -54,6 +62,8 @@ CONTINENTS = (0, 1)
 CONTINENT_MAPS = (1414, 1415)
 # A starting zone's smaller node keeps its GatherMate2 ID plus this offset, so each name has an ID.
 SMALL_NODE_OFFSET = 10000
+# spawn_group.Type of a gameobject group; Type 0 groups hold creatures.
+GAMEOBJECT_GROUP = 1
 
 SQL_VALUE = r"'(?:[^'\\]|\\.|'')*'|[^,()']+"
 # The row and field patterns are the ones Gathering Guide Forever's tools/gen_node_yields.py reads this dump with.
@@ -159,8 +169,33 @@ def add(points, node_id: int, zone: int, x: float, y: float) -> None:
     points[node_id][zone].add((round(x), round(y)))
 
 
-def classic_spawns(dump: Path, skills, ids, grid, boxes, points) -> dict[str, int]:
-    """Add every continent spawn of every node in the dump to points, and report what was left out."""
+def spawn_group_entries(dump: Path) -> dict[int, set[int]]:
+    """Each gameobject spawn group member and the template entries its group can hold.
+
+    spawn_group_spawn names the member guid and spawn_group_entry its group's possible entries. A member
+    comes up as one of those entries, so every one of them is a node the point can hold. Creature groups
+    share the guid number space and are left out by the group type. Chance, MinCount and MaxCount only
+    weight and cap the pick, and each node group here holds MaxCount 0 on every entry, so no entry is
+    excluded.
+    """
+    group_types = {int(row[0]): int(row[2]) for row in sql_rows(dump, "spawn_group")}
+    entries = defaultdict(set)
+    for row in sql_rows(dump, "spawn_group_entry"):
+        entries[int(row[0])].add(int(row[1]))
+    members = defaultdict(set)
+    for row in sql_rows(dump, "spawn_group_spawn"):
+        group, guid = int(row[0]), int(row[1])
+        if group_types.get(group) == GAMEOBJECT_GROUP:
+            members[guid] |= entries[group]
+    return dict(members)
+
+
+def classic_spawns(dump: Path, skills, ids, grid, boxes, points):
+    """Add every continent spawn of every node in the dump to points, and report how it was resolved.
+
+    Returns how many ID 0 spawns took a node from each source (or held no node), how many node placements
+    came from each, how many node-bearing ID 0 spawns a zone check left out, and what was left out.
+    """
     templates = {}
     for row in sql_rows(dump, "gameobject_template"):
         name = sql_text(row[3])
@@ -169,30 +204,50 @@ def classic_spawns(dump: Path, skills, ids, grid, boxes, points) -> dict[str, in
     random_entries = defaultdict(list)
     for row in sql_rows(dump, "gameobject_spawn_entry"):
         random_entries[int(row[0])].append(int(row[1]))
+    grouped = spawn_group_entries(dump)
+    spawns = defaultdict(int)
+    placements = defaultdict(int)
+    unplaced = defaultdict(int)
     left_out = defaultdict(int)
     for row in sql_rows(dump, "gameobject"):
         guid, entry, map_id = int(row[0]), int(row[1]), int(row[2])
         if map_id not in CONTINENTS:
             continue
-        # A spawn row with ID 0 holds one of its entry list at random; the core ignores that list otherwise.
-        candidates = random_entries[guid] if entry == 0 and guid in random_entries else [entry]
-        names = [templates[candidate] for candidate in candidates if candidate in templates]
+        # LoadFromDB: a gameobject_spawn_entry list wins, then the group's pick, then the row's own ID.
+        if entry:
+            candidates = [entry]
+        elif guid in random_entries:
+            candidates = random_entries[guid]
+        else:
+            candidates = grouped.get(guid, ())
+        names = sorted({templates[candidate] for candidate in candidates if candidate in templates})
+        if not entry:
+            source = "gameobject_spawn_entry" if guid in random_entries else "spawn group"
+            spawns[source if names else "no node entry"] += 1
+            placements[source] += len(names)
         if not names:
             continue
-        x, y = float(row[4]), float(row[5])
-        zone = zone_at(grid, map_id, x, y)
         for name in names:
             if name not in ids:
                 raise SystemExit(f"{name!r} spawns on map {map_id} but NodeNames.lua has no ID for it")
-            if zone is None:
-                left_out["off the zone grid"] += 1
-            elif zone in CONTINENT_MAPS:
-                left_out["outside every zone"] += 1
-            elif zone not in boxes:
-                left_out["in a zone with no map"] += 1
-            else:
-                add(points, ids[name], zone, x, y)
-    return dict(left_out)
+        x, y = float(row[4]), float(row[5])
+        zone = zone_at(grid, map_id, x, y)
+        if zone is None:
+            reason = "off the zone grid"
+        elif zone in CONTINENT_MAPS:
+            reason = "outside every zone"
+        elif zone not in boxes:
+            reason = "in a zone with no map"
+        else:
+            reason = None
+        if reason:
+            left_out[reason] += len(names)
+            if not entry:
+                unplaced[reason] += 1
+            continue
+        for name in names:
+            add(points, ids[name], zone, x, y)
+    return dict(spawns), dict(placements), dict(unplaced), dict(left_out)
 
 
 def small_spawns(nodes, ids, skills, boxes, points) -> None:
@@ -288,7 +343,7 @@ def main(argv) -> int:
         raise SystemExit("ZoneCells.lua has no grid for a continent")
     points = defaultdict(lambda: defaultdict(set))
 
-    left_out = classic_spawns(dump, skills, ids, grid, boxes, points)
+    spawns, placements, unplaced, left_out = classic_spawns(dump, skills, ids, grid, boxes, points)
     small_spawns(small, ids | small_ids, skills, boxes, points)
 
     nodes = []
@@ -313,8 +368,16 @@ def main(argv) -> int:
     target.write_text(render(nodes, zones, sorted(missing)), encoding="utf-8")
     total = sum(len(zones[zone][node_id]) // 2 for zone in zones for node_id in zones[zone])
     print(f"{target}: {len(nodes)} nodes, {total} spawn points, {len(zones)} zones")
+    print(f"  ID 0 spawns on the continents: {sum(spawns.values())}:"
+          f" {spawns.get('gameobject_spawn_entry', 0)} from gameobject_spawn_entry"
+          f" ({placements.get('gameobject_spawn_entry', 0)} placements),"
+          f" {spawns.get('spawn group', 0)} from spawn groups"
+          f" ({placements.get('spawn group', 0)} placements),"
+          f" {spawns.get('no node entry', 0)} with no node entry")
+    print(f"  those left out: {sum(unplaced.values())}"
+          f" ({', '.join(f'{count} {reason}' for reason, count in unplaced.items()) or 'none'})")
+    print(f"  placements left out: {', '.join(f'{count} {reason}' for reason, count in left_out.items())}")
     print(f"  no known positions: {', '.join(sorted(missing))}")
-    print(f"  left out: {', '.join(f'{count} {reason}' for reason, count in left_out.items())}")
     print(f"  no GatherMate2 ID: {', '.join(unknown)}")
     return 0
 

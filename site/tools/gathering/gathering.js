@@ -8,6 +8,7 @@ import {
   nodeKind,
   nodeShape,
   nodesInZone,
+  revealNode,
   zoneChoices,
   zonesForNode,
 } from "../lib/gathering.js";
@@ -124,7 +125,7 @@ function renderLegend(entries, colours) {
     });
     const label = el("label", { class: "node-row", dataset: { nodeRow: id } });
     if (entry.node.skill > playerSkill(kind)) label.classList.add("is-locked");
-    label.append(checkbox, swatch, el("span", { class: "node-name", text: entry.node.name }), el("span", { class: "visually-hidden", text: kind }), meta);
+    label.append(checkbox, swatch, el("span", { class: "node-name", text: entry.node.name }), el("span", { class: "visually-hidden", text: `, ${kind}, ` }), meta);
     elements.legend.append(el("li", null, label));
   }
 }
@@ -177,7 +178,6 @@ function render() {
   renderSummary(zone, visible, ticked, hidden);
   renderLegend(visible, colours);
   drawMap(zone, ticked, colours);
-  elements.zone.value = String(zone.id);
   syncUrl();
 }
 
@@ -205,11 +205,23 @@ function renderWhere() {
   elements.whereResult.append(list);
 }
 
-function openZone(zoneId, nodeId) {
-  state.zone = String(zoneId);
-  state.selected = null;
-  state.where = String(nodeId);
+function syncControls() {
+  document.querySelector(`input[name="kind"][value="${state.kind}"]`).checked = true;
+  elements.herbSkill.value = String(state.herbSkill);
+  elements.miningSkill.value = String(state.miningSkill);
+  elements.showLocked.checked = state.showLocked;
+  elements.zone.value = state.zone;
   elements.where.value = state.where;
+}
+
+function openZone(zoneId, nodeId) {
+  const next = revealNode(state, nodesById.get(String(nodeId)));
+  state.zone = String(zoneId);
+  state.kind = next.kind;
+  state.showLocked = next.showLocked;
+  state.selected = next.selected;
+  state.where = String(nodeId);
+  syncControls();
   render();
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   elements.map.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
@@ -305,12 +317,11 @@ async function start() {
   }
 
   nodesById = nodeIndex(gathering);
-  elements.missing.textContent = `No known positions yet: ${gathering.missing.join(", ")}. The Classic database has no recorded spawn points for these nodes, so they are not on the maps.`;
-
-  document.querySelector(`input[name="kind"][value="${state.kind}"]`).checked = true;
-  elements.herbSkill.value = String(state.herbSkill);
-  elements.miningSkill.value = String(state.miningSkill);
-  elements.showLocked.checked = state.showLocked;
+  const missing = gathering.missing;
+  if (missing.length > 0) {
+    elements.missing.hidden = false;
+    elements.missing.textContent = `No known positions yet: ${missing.join(", ")}. ${missing.length === 1 ? "It is" : "They are"} not on the maps.`;
+  }
 
   const groups = zoneChoices(maps, gathering);
   const zones = groups.flatMap((group) => group.zones);
@@ -335,7 +346,7 @@ async function start() {
     const elwynn = zones.find((zone) => zone.name === "Elwynn Forest");
     state.zone = String((elwynn ?? zones[0]).id);
   }
-  elements.where.value = state.where;
+  syncControls();
 
   mapView = createMap(elements.map, maps, { onSelect: highlightNode });
   bindControls();

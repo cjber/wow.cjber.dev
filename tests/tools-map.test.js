@@ -341,11 +341,54 @@ test("hover, tap and click report the marker under the pointer", () => {
   canvas.dispatch("pointermove", { pointerId: 5, pointerType: "mouse", clientX: 400, clientY: 300 });
   const after = canvas.context.calls.filter((call) => call.name === "fillText").length;
   assert.ok(after > before, "hovering draws the label");
+  assert.ok(
+    canvas.context.calls.some((call) => call.name === "fillText" && call.args[0] === "Hearth"),
+    "a short label is drawn in full",
+  );
+
+  const long = "A".repeat(200);
+  const cut = `${"A".repeat(116)}...`;
+  map.setMarkers([{ id: "long", map: 0, x: 0, y: 0, label: long, color: "#8a4fbf", shape: "ring" }]);
+  canvas.dispatch("pointermove", { pointerId: 7, pointerType: "mouse", clientX: 400, clientY: 300 });
+  assert.ok(
+    canvas.context.calls.some((call) => call.name === "fillText" && call.args[0] === cut),
+    "a label that does not fit is cut with dots",
+  );
+  assert.ok(
+    !canvas.context.calls.some((call) => call.name === "fillText" && call.args[0] === long),
+    "the long label is never drawn whole",
+  );
 
   canvas.dispatch("pointerdown", { pointerId: 6, pointerType: "touch", button: 0, clientX: 400, clientY: 300 });
   canvas.dispatch("pointerup", { pointerId: 6, pointerType: "touch", clientX: 400, clientY: 300 });
   canvas.dispatch("click", { clientX: 400, clientY: 300 });
-  assert.deepEqual(selected, ["hearth"]);
+  assert.deepEqual(selected, ["long"]);
+});
+
+test("the topmost marker wins when two markers overlap", () => {
+  const canvas = makeCanvas();
+  const selected = [];
+  const map = createMap(canvas, { 0: LABELLED }, { onSelect: (id) => selected.push(id) });
+  map.show(0);
+  map.fit({ minX: -100, minY: -100, maxX: 100, maxY: 100 });
+  map.setMarkers([
+    { id: "under", map: 0, x: 0, y: 0, label: "Under", color: "#8a4fbf", shape: "dot" },
+    { id: "over", map: 0, x: 0, y: 0, label: "Over", color: "#d9a441", shape: "dot" },
+  ]);
+  canvas.dispatch("click", { clientX: 400, clientY: 300 });
+  assert.deepEqual(selected, ["over"]);
+});
+
+test("keyboard panning leaves browser shortcuts alone", () => {
+  const canvas = makeCanvas();
+  const map = createMap(canvas, { 0: LABELLED });
+  map.show(0);
+  for (const modifier of ["ctrlKey", "metaKey", "altKey"]) {
+    const event = canvas.dispatch("keydown", { key: "ArrowUp", [modifier]: true });
+    assert.equal(event.defaultPrevented, false, `${modifier} keeps the browser shortcut`);
+  }
+  const plain = canvas.dispatch("keydown", { key: "ArrowUp" });
+  assert.equal(plain.defaultPrevented, true, "a plain arrow key pans the map");
 });
 
 test("flight paths follow their recorded points without arc kinks", () => {

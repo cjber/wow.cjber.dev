@@ -16,6 +16,16 @@ export function nodeShape(node) {
   return nodeKind(node) === "herb" ? "dot" : "diamond";
 }
 
+// The view state that shows a node opened from the where-is list.
+export function revealNode(state, node) {
+  const kind = nodeKind(node);
+  return {
+    kind: state.kind === "both" || state.kind === kind ? state.kind : "both",
+    showLocked: state.showLocked || node.skill > (kind === "herb" ? state.herbSkill : state.miningSkill),
+    selected: new Set([String(node.id)]),
+  };
+}
+
 // One stable colour per node, unique across the committed node list.
 export function nodeColours(nodes) {
   return new Map(nodes.map((node) => {

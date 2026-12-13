@@ -38,18 +38,18 @@ local function sortedKeys(values)
 	return keys
 end
 
--- A dock's kind is the kind of the routes that stop there. No dock is shared between kinds.
-local dockKind, dockFaction = {}, {}
+-- A dock's kind is the kind of the routes that stop there. No dock is shared between kinds. A dock one
+-- neutral route calls at stays neutral even when a faction route calls there too, whichever is seen first.
+local dockKind, dockFaction, dockSeen = {}, {}, {}
 for _, id in ipairs(sortedKeys(ns.Routes)) do
 	local route = ns.Routes[id]
-	local faction = route.faction or route.guardedFaction
+	local faction = route.faction or route.guardedFaction or false
 	for _, stop in ipairs(route.stops) do
 		assert(dockKind[stop.dock] == nil or dockKind[stop.dock] == route.kind, "dock " .. stop.dock .. " has two kinds")
 		dockKind[stop.dock] = route.kind
-		local held = dockFaction[stop.dock]
-		if held == nil then
-			dockFaction[stop.dock] = faction
-		elseif held ~= faction then
+		if not dockSeen[stop.dock] then
+			dockFaction[stop.dock], dockSeen[stop.dock] = faction, true
+		elseif dockFaction[stop.dock] ~= faction then
 			dockFaction[stop.dock] = false
 		end
 	end
@@ -219,8 +219,6 @@ for index, portal in ipairs(ns.Portals) do
 		index * 2
 	)
 end
-qualify(places)
-
 local byID = {}
 for _, place in ipairs(places) do
 	byID[place.id] = place
@@ -316,38 +314,40 @@ end
 for _, path in ipairs(ns.TaxiPaths) do
 	local from, to = ns.TaxiNodes[path.from], ns.TaxiNodes[path.to]
 	assert(from and to and byID["taxi" .. path.from] and byID["taxi" .. path.to], "a taxi path leaves the flight network")
-	local faction = from.faction or to.faction
 	if from.faction and to.faction and from.faction ~= to.faction then
-		faction = nil -- no character can board both ends
-	end
-	-- Points are flattened map/x/y triples, so a path that leaves its map cannot be drawn as one line.
-	local points, map = {}, nil
-	for index = 1, #path.points, 3 do
-		local pointMap = path.points[index]
-		if map ~= nil and pointMap ~= map then
-			io.stderr:write(("taxi path %d to %d changes map: points dropped\n"):format(path.from, path.to))
-			points = nil
-			break
+		-- No character can board both ends, so the path is no ride for anyone.
+		io.stderr:write(("taxi path %d to %d joins %s to %s: dropped\n"):format(path.from, path.to, from.faction, to.faction))
+	else
+		local faction = from.faction or to.faction
+		-- Points are flattened map/x/y triples, so a path that leaves its map cannot be drawn as one line.
+		local points, map = {}, nil
+		for index = 1, #path.points, 3 do
+			local pointMap = path.points[index]
+			if map ~= nil and pointMap ~= map then
+				io.stderr:write(("taxi path %d to %d changes map: points dropped\n"):format(path.from, path.to))
+				points = nil
+				break
+			end
+			map = pointMap
+			points[#points + 1] = round(path.points[index + 1])
+			points[#points + 1] = round(path.points[index + 2])
 		end
-		map = pointMap
-		points[#points + 1] = round(path.points[index + 1])
-		points[#points + 1] = round(path.points[index + 2])
+		if map ~= nil and map ~= from.map then
+			io.stderr:write(("taxi path %d to %d is drawn on map %d, not its flight point's: points dropped\n"):format(path.from, path.to, map))
+			points = nil
+		end
+		addRide("taxi" .. path.from .. ">" .. path.to, {
+			from = "taxi" .. path.from,
+			to = "taxi" .. path.to,
+			mode = "flight",
+			seconds = path.seconds,
+			period = nil,
+			faction = faction,
+			class = from.class or to.class,
+			estimated = path.estimated == true,
+			points = points,
+		})
 	end
-	if map ~= nil and map ~= from.map then
-		io.stderr:write(("taxi path %d to %d is drawn on map %d, not its flight point's: points dropped\n"):format(path.from, path.to, map))
-		points = nil
-	end
-	addRide("taxi" .. path.from .. ">" .. path.to, {
-		from = "taxi" .. path.from,
-		to = "taxi" .. path.to,
-		mode = "flight",
-		seconds = path.seconds,
-		period = nil,
-		faction = faction,
-		class = from.class or to.class,
-		estimated = path.estimated == true,
-		points = points,
-	})
 end
 
 for index, portal in ipairs(ns.Portals) do
@@ -469,6 +469,23 @@ for _, ride in ipairs(rides) do
 	end
 end
 rides = keptRides
+
+-- A portal end whose portal did not survive is just a spot on the ground: it is no portal place and no choice.
+-- This runs before the names are settled, so the other Stormwind portal is then the only one and needs no
+-- compass qualifier.
+local portalRided = {}
+for _, ride in ipairs(rides) do
+	if ride.mode == "portal" then
+		portalRided[ride.from], portalRided[ride.to] = true, true
+	end
+end
+for _, place in ipairs(places) do
+	if used[place.id] and place.kind == "portal" and not portalRided[place.id] then
+		used[place.id] = nil
+		io.stderr:write(("dropped %s (map %d): no portal ride uses it\n"):format(place.id, place.map))
+	end
+end
+
 local keptWalks = {}
 for _, walk in ipairs(walks) do
 	if used[walk[1]] and used[walk[2]] then
@@ -477,7 +494,8 @@ for _, walk in ipairs(walks) do
 end
 walks = keptWalks
 
--- Walks index into places, so places sort first.
+-- Walks index into places, so places sort first, and names are settled once the dropped places are gone so
+-- only a real duplicate is told apart.
 table.sort(places, function(a, b)
 	if a.map ~= b.map then
 		return a.map < b.map
@@ -494,6 +512,7 @@ for _, place in ipairs(places) do
 	end
 end
 places = kept
+qualify(places)
 local indexOf = {}
 for index, place in ipairs(places) do
 	indexOf[place.id] = index

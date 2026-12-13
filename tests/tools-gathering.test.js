@@ -11,6 +11,7 @@ import {
   nodeIndex,
   nodeShape,
   nodesInZone,
+  revealNode,
   zoneChoices,
   zonesForNode,
 } from "../site/tools/lib/gathering.js";
@@ -90,6 +91,32 @@ test("filterBySkill respects kind and skill", () => {
   assert.equal(filterBySkill(all, { kind: "ore", miningSkill: 1 }).length, 1);
 });
 
+test("revealNode makes the opened node visible", () => {
+  const ore = gathering.nodes[0];
+  const herb = gathering.nodes[1];
+  const lotus = gathering.nodes[3];
+  assert.deepEqual(revealNode({ kind: "herb", herbSkill: 1, miningSkill: 1, showLocked: false }, ore), {
+    kind: "both",
+    showLocked: false,
+    selected: new Set(["201"]),
+  });
+  assert.deepEqual(revealNode({ kind: "ore", herbSkill: 1, miningSkill: 1, showLocked: false }, ore), {
+    kind: "ore",
+    showLocked: false,
+    selected: new Set(["201"]),
+  });
+  assert.deepEqual(revealNode({ kind: "herb", herbSkill: 1, miningSkill: 1, showLocked: false }, lotus), {
+    kind: "herb",
+    showLocked: true,
+    selected: new Set(["431"]),
+  });
+  assert.deepEqual(revealNode({ kind: "both", herbSkill: 300, miningSkill: 300, showLocked: true }, herb), {
+    kind: "both",
+    showLocked: true,
+    selected: new Set(["401"]),
+  });
+});
+
 test("zonesForNode lists every zone by spawn count", () => {
   const rows = zonesForNode(gathering, maps, 201);
   assert.deepEqual(rows.map((row) => [row.name, row.count]), [["Elwynn Forest", 2], ["Mulgore", 1]]);
@@ -132,7 +159,8 @@ test("real data: zones map, nodes resolve and points stay at their zone", { skip
   assert.ok(realGathering.nodes.length > 0);
   assert.ok(realGathering.nodes.every((node) => Number.isFinite(node.id)));
   assert.ok(realGathering.nodes.every((node) => typeof node.skill === "number"));
-  assert.ok(Array.isArray(realGathering.missing) && realGathering.missing.length > 0);
+  assert.ok(Array.isArray(realGathering.missing));
+  assert.ok(realGathering.missing.every((name) => typeof name === "string"));
   const allColours = nodeColours(realGathering.nodes);
   assert.equal(allColours.size, realGathering.nodes.length);
   assert.equal(new Set(allColours.values()).size, realGathering.nodes.length);

@@ -17,12 +17,34 @@ const DEFAULT_SOURCES = {
   trainer: true,
   vendor: true,
   drop: false,
-  quest: false,
   known: true,
   unknown: false,
 };
 
 export function planProfession(data, ranks, options = {}) {
+  let banned = new Set();
+  let best = planOnce(data, ranks, options, banned);
+  // A craft fee is paid once, so it can make an intermediate dearer than buying it. Try each
+  // fee-bearing intermediate without its producer and keep a cheaper plan until none improves.
+  for (;;) {
+    let improved = false;
+    for (const item of best.intermediate) {
+      const id = item.recipe.id;
+      if (!item.recipe.learn.fee || banned.has(id)) continue;
+      const next = planOnce(data, ranks, options, new Set([...banned, id]));
+      if (next.total < best.total) {
+        banned = new Set([...banned, id]);
+        best = next;
+        improved = true;
+        break;
+      }
+    }
+    if (!improved) break;
+  }
+  return best;
+}
+
+function planOnce(data, ranks, options, bannedProducers) {
   const prices = options.prices || {};
   const sources = { ...DEFAULT_SOURCES, ...(options.sources || {}) };
   const sell = options.sell === true;
@@ -32,8 +54,8 @@ export function planProfession(data, ranks, options = {}) {
   const empty = { steps: [], gaps: [], training: [], shopping: [], total: 0, unpriced: [], intermediate: [] };
   if (to <= from) return empty;
 
-  const { prepared, producers } = prepareRecipes(data.recipes, data.items, sources, sell);
-  const { limit, rankTraining } = prepareRanks(ranks, from, to);
+  const { prepared, producers } = prepareRecipes(data.recipes, data.items, sources, sell, bannedProducers);
+  const { limit, ranks: rankList } = prepareRanks(ranks, to);
 
   const gaps = [];
   if (limit < to) gaps.push([limit, to]);
@@ -77,14 +99,9 @@ export function planProfession(data, ranks, options = {}) {
       costs.push(entry);
       if (cost.missing.length === 0) priced.push(entry);
     }
-    // An unpriced reagent is unknown rather than free, so a recipe that needs one is only used
-    // where no fully priced recipe can give the point. With only unpriced recipes to choose from,
-    // the fewest expected crafts decides; equal counts fall back to the fee.
-    let usable = priced;
-    if (priced.length === 0) {
-      const fewest = Math.min(...costs.map((entry) => entry.crafts));
-      usable = costs.filter((entry) => entry.crafts <= fewest + 1e-9);
-    }
+    // A fully priced recipe wins over one with an unpriced material. Within the unpriced group
+    // the known material cost and fee decide, with fewer expected crafts breaking a tie.
+    const usable = priced.length > 0 ? priced : costs;
 
     let best = null;
     let second = null;
@@ -99,10 +116,9 @@ export function planProfession(data, ranks, options = {}) {
 
     for (const { index, cost, crafts } of usable) {
       const entry = prepared[index];
-      // A step never costs less than one copper per point: selling can pay a craft back, and an
-      // unpriced reagent is unknown rather than free, so neither may make the plan cost nothing.
-      const stepCost = priced.length === 0 ? 1 : Math.max(1, crafts * cost.copper);
-      // A hair per expected craft breaks ties towards fewer crafts when all costs are unknown.
+      // The search never values a point at less than one copper, but the reported cost may.
+      const stepCost = Math.max(1, crafts * cost.copper);
+      // A hair per expected craft breaks ties towards fewer crafts.
       const comparison = stepCost + crafts * 1e-9;
 
       let baseCost = Infinity;
@@ -155,7 +171,15 @@ export function planProfession(data, ranks, options = {}) {
     key = state.prevRecipe;
   }
 
-  const { finalTransitions, purchases, intermediates } = planMaterials(transitions, prepared, pricing);
+  const { finalTransitions, purchases, intermediates } = planMaterials(
+    transitions,
+    prepared,
+    pricing,
+    data.items,
+    sell,
+  );
+  const reached = finalTransitions.reduce((max, transition) => Math.max(max, transition.to), from);
+  const rankTraining = crossedRanks(rankList, from, reached);
 
   const merged = [];
   for (const transition of finalTransitions) {
@@ -215,7 +239,7 @@ export function planProfession(data, ranks, options = {}) {
   return { steps, gaps, training, shopping, total, unpriced, intermediate };
 }
 
-function prepareRecipes(recipes, items, sources, sell) {
+function prepareRecipes(recipes, items, sources, sell, bannedProducers) {
   const prepared = [];
   for (const recipe of recipes) {
     const { kind, fee, skill } = recipe.learn;
@@ -223,10 +247,9 @@ function prepareRecipes(recipes, items, sources, sell) {
     if (recipe.cooldown >= LONG_COOLDOWN) continue;
 
     const [orange, yellow, green, grey] = recipe.thresholds;
-    // A grey at or below the yellow cannot give a chance; drop the recipe rather than divide by zero.
-    if (grey <= yellow) continue;
+    // Only a grey below the yellow has no usable point; a grey at the yellow is orange throughout.
+    if (grey < yellow) continue;
     const minSkill = Math.max(orange, skill ?? orange);
-    if (minSkill >= grey) continue;
 
     const outputId = recipe.output === null ? null : String(recipe.output[0]);
     const outputQty = recipe.output === null ? 0 : recipe.output[1];
@@ -253,7 +276,7 @@ function prepareRecipes(recipes, items, sources, sell) {
 
   const producers = new Map();
   prepared.forEach((entry, index) => {
-    if (entry.outputId === null) return;
+    if (entry.outputId === null || bannedProducers.has(entry.recipe.id)) return;
     if (!producers.has(entry.outputId)) producers.set(entry.outputId, []);
     producers.get(entry.outputId).push(index);
   });
@@ -262,22 +285,22 @@ function prepareRecipes(recipes, items, sources, sell) {
 
 // Every profession starts with Apprentice, which caps at 75 and is already held at skill 1; the
 // data lists the ranks above it, so add it to know where the first listed rank begins.
-function prepareRanks(ranks, from, to) {
-  if (ranks.length === 0) return { limit: to, rankTraining: [] };
-  const list = ranks[0].cap > 75 ? [{ cap: 75, fee: 0, skill: 0 }, ...ranks] : ranks;
+function prepareRanks(ranks, to) {
+  if (ranks.length === 0) return { limit: to, ranks: [] };
+  const list = ranks[0].cap > 75 ? [{ cap: 75, fee: 0, skill: 0, level: 0 }, ...ranks] : ranks;
+  return { limit: Math.min(to, list[list.length - 1].cap), ranks: list };
+}
 
-  // The rank whose cap covers the starting skill is already held. Every rank above it is bought
-  // on the way when the target passes the cap below it; a target past the highest cap stops there.
-  let limit = to;
-  const rankTraining = [];
+// Only ranks whose cap the plan actually passes are bought.
+function crossedRanks(list, from, reached) {
+  if (list.length === 0) return [];
   const held = list.findIndex((rank) => rank.cap >= from);
+  const training = [];
   for (let i = held + 1; i < list.length; i++) {
-    if (list[i - 1].cap >= limit) break;
-    rankTraining.push({ kind: "rank", name: `Rank to ${list[i].cap}`, fee: list[i].fee });
+    if (list[i - 1].cap >= reached) break;
+    training.push({ kind: "rank", name: `Rank to ${list[i].cap}`, fee: list[i].fee, level: list[i].level });
   }
-  const highest = list[list.length - 1].cap;
-  if (limit > highest) limit = highest;
-  return { limit, rankTraining };
+  return training;
 }
 
 // What one unit of an item costs: buy it, or craft it when that is cheaper and possible at this
@@ -381,17 +404,30 @@ function createPricing(items, prices, prepared, producers) {
 
 // Crafting an intermediate does not gain skill; its outputs feed the steps or stay in stock for a
 // later step, which is asked for before any more are bought.
-function planMaterials(transitions, prepared, pricing) {
+function planMaterials(transitions, prepared, pricing, items, sell) {
   const stock = new Map();
+  const creditedStock = new Map();
   const purchases = new Map();
   const intermediates = new Map();
   const finalTransitions = [];
+
+  function addStock(id, quantity, credited) {
+    stock.set(id, (stock.get(id) || 0) + quantity);
+    if (credited) creditedStock.set(id, (creditedStock.get(id) || 0) + quantity);
+  }
 
   function takeStock(id, need) {
     const have = stock.get(id) || 0;
     const taken = Math.min(have, need);
     stock.set(id, have - taken);
-    return need - taken;
+    const creditedHave = creditedStock.get(id) || 0;
+    const creditedTaken = Math.min(creditedHave, taken);
+    creditedStock.set(id, creditedHave - creditedTaken);
+    return { remaining: need - taken, creditedTaken };
+  }
+
+  function credit(id, quantity) {
+    return quantity * (items[id].sell ?? 0);
   }
 
   function purchase(id, quantity) {
@@ -407,26 +443,27 @@ function planMaterials(transitions, prepared, pricing) {
     visiting.add(outputKey);
     let cost = 0;
     for (const [id, quantity] of producer.reagents) {
-      let remaining = takeStock(id, quantity * crafts);
-      if (remaining <= 1e-9) continue;
+      const taken = takeStock(id, quantity * crafts);
+      if (taken.creditedTaken) cost += credit(id, taken.creditedTaken);
+      if (taken.remaining <= 1e-9) continue;
       if (visiting.has(id)) {
-        purchase(id, remaining);
+        purchase(id, taken.remaining);
         const price = pricing.resolvePrice(id);
-        if (price) cost += price.copper * remaining;
+        if (price) cost += price.copper * taken.remaining;
         continue;
       }
       const acquired = pricing.acquire(id, context);
       if (acquired.via === "craft") {
-        cost += craft(acquired.index, remaining, context, visiting);
+        cost += craft(acquired.index, taken.remaining, context, visiting);
       } else {
-        purchase(id, remaining);
-        if (acquired.unit !== null) cost += acquired.unit * remaining;
+        purchase(id, taken.remaining);
+        if (acquired.unit !== null) cost += acquired.unit * taken.remaining;
       }
     }
     visiting.delete(outputKey);
 
     const leftover = crafts * producer.outputQty - need;
-    if (leftover > 0) stock.set(outputKey, (stock.get(outputKey) || 0) + leftover);
+    if (leftover > 0) addStock(outputKey, leftover, false);
     return cost;
   }
 
@@ -435,21 +472,21 @@ function planMaterials(transitions, prepared, pricing) {
     const context = pricing.contextFor(transition.from);
     let material = 0;
     for (const [id, quantity] of entry.reagents) {
-      let remaining = takeStock(id, quantity * transition.crafts);
-      if (remaining <= 1e-9) continue;
+      const taken = takeStock(id, quantity * transition.crafts);
+      if (taken.creditedTaken) material += credit(id, taken.creditedTaken);
+      if (taken.remaining <= 1e-9) continue;
       const acquired = pricing.acquire(id, context);
       if (acquired.via === "craft") {
-        material += craft(acquired.index, remaining, context, new Set());
+        material += craft(acquired.index, taken.remaining, context, new Set());
       } else {
-        purchase(id, remaining);
-        if (acquired.unit !== null) material += acquired.unit * remaining;
+        purchase(id, taken.remaining);
+        if (acquired.unit !== null) material += acquired.unit * taken.remaining;
       }
     }
     if (entry.outputId !== null) {
-      stock.set(entry.outputId, (stock.get(entry.outputId) || 0) + entry.outputQty * transition.crafts);
+      addStock(entry.outputId, entry.outputQty * transition.crafts, sell);
     }
-    const cost = Math.max(transition.to - transition.from, material - entry.sellCredit * transition.crafts);
-    finalTransitions.push({ ...transition, cost });
+    finalTransitions.push({ ...transition, cost: material - entry.sellCredit * transition.crafts });
   }
 
   return { finalTransitions, purchases, intermediates };
@@ -500,4 +537,13 @@ function boundedSkill(value, fallback, low, high) {
   const number = Number(text);
   if (!Number.isFinite(number)) return fallback;
   return Math.min(high, Math.max(low, Math.round(number)));
+}
+
+// A price is plain copper, or gold, silver and copper parts in that order, each at most once.
+export function parseCopper(text) {
+  const value = String(text).trim().toLowerCase();
+  if (/^\d+$/.test(value)) return Number(value);
+  const parts = /^(?:(\d+)\s*g\s*)?(?:(\d+)\s*s\s*)?(?:(\d+)\s*c\s*)?$/.exec(value);
+  if (!parts || (parts[1] === undefined && parts[2] === undefined && parts[3] === undefined)) return null;
+  return Number(parts[1] || 0) * 10000 + Number(parts[2] || 0) * 100 + Number(parts[3] || 0);
 }

@@ -155,6 +155,21 @@ test("the tram docks connect to both cities' portals", () => {
 	assert.equal(reaches("dock1102", "portal6"), true);
 });
 
+test("no portal place is offered without a portal ride", () => {
+	const portaled = new Set();
+	for (const ride of data.rides) {
+		if (ride.mode === "portal") {
+			portaled.add(ride.from);
+			portaled.add(ride.to);
+		}
+	}
+	for (const place of data.places) {
+		if (place.kind === "portal") {
+			assert.ok(portaled.has(place.id), `${place.id} at ${place.name} has no portal ride`);
+		}
+	}
+});
+
 test("a place nothing reaches is not offered", () => {
 	assert.equal(places.has("portal13"), false);
 	assert.equal(

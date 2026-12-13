@@ -245,6 +245,17 @@ test("a recipe learned with the profession is known, one the bundled data cannot
   }
 });
 
+test("client SellPrice prices ordinary reagents, not only crafted outputs", () => {
+  // ItemSparse 1.60.1.71346, SellPrice column: 2589 Linen Cloth 13, 14047 Runecloth 400, 2770 Copper Ore 5.
+  // The addon's own ItemSellPrices holds crafted outputs only, so these were null before the client table was read.
+  const item = (slug, id) => professions.get(slug).items[String(id)];
+  assert.equal(item("blacksmithing", 2589).name, "Linen Cloth");
+  assert.equal(item("blacksmithing", 2589).sell, 13);
+  assert.equal(item("tailoring", 14047).sell, 400);
+  assert.equal(item("mining", 2770).sell, 5);
+  assert.equal(item("mining", 2770).vendor, null, "vendor buy price stays separate");
+});
+
 test("long cooldowns mark Mooncloth and the transmutes, not an ordinary craft", () => {
   const recipe = (slug, id) => professions.get(slug).recipes.find((entry) => entry.id === id);
   // SpellCooldowns 1.60.1.71346: Mooncloth 342000000 ms, Transmute: Iron to Gold 3600000 ms,

@@ -1,16 +1,15 @@
 // Profession calculator page: loads professions.json and one profession file, then renders the plan.
 
 import { el, formatMoney, loadData } from "../lib/data.js";
-import { planProfession, skillRange } from "../lib/profession.js";
+import { parseCopper, planProfession, skillRange } from "../lib/profession.js";
 
 const PRICE_PREFIX = "wow-tools-price-";
-const SOURCE_KINDS = ["trainer", "vendor", "drop", "quest", "known", "unknown"];
+const SOURCE_KINDS = ["trainer", "vendor", "drop", "known", "unknown"];
 const DEFAULT_SOURCES = ["trainer", "vendor", "known"];
 const KIND_LABELS = {
   trainer: "Trainer",
   vendor: "Vendor",
   drop: "Drop",
-  quest: "Quest",
   unknown: "Source unknown",
   rank: "Rank",
 };
@@ -43,6 +42,8 @@ const state = {
 let professions = [];
 const professionCache = new Map();
 let loadToken = 0;
+let rendered = Promise.resolve();
+let copyText = "";
 
 init();
 
@@ -64,7 +65,21 @@ async function init() {
   if (!professions.some((entry) => entry.slug === state.slug)) state.slug = professions[0].slug;
   elements.profession.value = state.slug;
   syncControls();
+  for (const control of [elements.profession, elements.from, elements.to, elements.sell, ...elements.sources]) {
+    control.disabled = false;
+  }
+  bindControls();
   update();
+}
+
+function bindControls() {
+  elements.form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    update();
+  });
+  for (const input of [elements.profession, elements.from, elements.to, elements.sell, ...elements.sources]) {
+    input.addEventListener("change", update);
+  }
 }
 
 function readQuery() {
@@ -104,7 +119,11 @@ function readControls() {
   syncControls();
 }
 
-async function update() {
+function update() {
+  rendered = refresh();
+}
+
+async function refresh() {
   readControls();
   writeQuery();
   const entry = professions.find((profession) => profession.slug === state.slug);
@@ -142,6 +161,28 @@ async function loadProfession(slug) {
 
 function render(plan, entry, data) {
   const children = [];
+  const priceInputs = new Map();
+  const focusItem = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.item : null;
+
+  function priceField(id, name, noteText, unit) {
+    const key = String(id);
+    const noteId = "price-note-" + key;
+    const note = el("span", { class: "price-source", id: noteId, text: noteText });
+    const input = el("input", {
+      type: "text",
+      class: "price-input",
+      "aria-label": "Price for " + name,
+      "aria-describedby": noteId,
+      placeholder: unit === null ? "Unknown" : formatMoney(unit),
+      autocomplete: "off",
+      spellcheck: "false",
+      dataset: { item: key },
+    });
+    if (Object.hasOwn(state.prices, key)) input.value = formatMoney(state.prices[key]);
+    input.addEventListener("change", () => changePrice(id, input, note));
+    priceInputs.set(key, input);
+    return el("span", { class: "price-cell" }, input, note);
+  }
 
   const points = plan.steps.reduce((sum, step) => sum + (step.to - step.from), 0);
   const crafts = plan.steps.reduce((sum, step) => sum + step.crafts, 0);
@@ -201,7 +242,7 @@ function render(plan, entry, data) {
     children.push(
       el("p", {
         class: "notice",
-        text: "Crafts are valued at what a vendor pays for them, and a step never costs less than 1 copper per point.",
+        text: "Crafts are valued at what a vendor pays; an output reused later is charged back at that value.",
       }),
     );
   }
@@ -287,19 +328,21 @@ function render(plan, entry, data) {
   if (plan.training.length > 0) {
     const list = el("ul", { class: "step-list" });
     for (const item of plan.training) {
-      const fee = item.fee === null ? "Fee unknown" : formatMoney(item.fee);
       list.append(
         el(
           "li",
           { class: "step" },
           el("span", { class: "chip", text: KIND_LABELS[item.kind] }),
           el("span", { class: "step-title", text: item.name }),
+          item.kind === "rank" && item.level > 0
+            ? el("span", { class: "step-meta", text: "Level " + item.level })
+            : null,
           el("span", { class: "step-spacer" }),
-          el("span", { class: "step-cost", text: fee }),
+          el("span", { class: "step-cost", text: feeText(item) }),
         ),
       );
     }
-    children.push(section("training", "Training to buy", list));
+    children.push(section("training", "Training", list));
   }
 
   if (plan.shopping.length > 0) {
@@ -322,33 +365,14 @@ function render(plan, entry, data) {
     );
     const body = el("tbody");
     for (const row of plan.shopping) {
-      const id = String(row.item);
       const name = itemName(data, row.item);
-      const note = el("span", { class: "price-source", text: PRICE_SOURCES[row.source] ?? "" });
-      const input = el("input", {
-        type: "text",
-        class: "price-input",
-        "aria-label": "Price for " + name,
-        placeholder: row.unit === null ? "Unknown" : formatMoney(row.unit),
-        autocomplete: "off",
-        spellcheck: "false",
-        inputmode: "decimal",
-      });
-      if (Object.prototype.hasOwnProperty.call(state.prices, id)) input.value = formatMoney(state.prices[id]);
-      input.addEventListener("change", () => changePrice(row.item, input, note));
-      input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          input.blur();
-        }
-      });
       body.append(
         el(
           "tr",
           {},
           el("th", { scope: "row", text: name }),
           el("td", { class: "num", text: String(row.quantity) }),
-          el("td", {}, el("span", { class: "price-cell" }, input, note)),
+          el("td", {}, priceField(row.item, name, PRICE_SOURCES[row.source] ?? "", row.unit)),
           el("td", { class: "num", text: row.total === null ? "Unknown" : formatMoney(row.total) }),
         ),
       );
@@ -356,11 +380,60 @@ function render(plan, entry, data) {
     table.append(body);
 
     const copy = el("button", { class: "button", type: "button", text: "Copy shopping list" });
-    copy.addEventListener("click", () => copyShopping(textFor(plan, entry, data), copy));
+    copy.id = "copy-shopping";
+    // Keep focus in a price field until the click: committing a price redraws the plan and this button.
+    copy.addEventListener("mousedown", (event) => event.preventDefault());
+    copy.addEventListener("click", copyShopping);
+    copyText = textFor(plan, entry, data);
     children.push(section("shopping", "Shopping list", table, el("div", { class: "copy-row" }, copy)));
   }
 
+  const shoppingIds = new Set(plan.shopping.map((row) => String(row.item)));
+  const professionItems = new Set();
+  for (const recipe of data.recipes) {
+    for (const [id] of recipe.reagents) professionItems.add(String(id));
+    if (recipe.output !== null) professionItems.add(String(recipe.output[0]));
+  }
+  const saved = Object.keys(state.prices).filter((id) => professionItems.has(id));
+  if (saved.length > 0) {
+    const unused = saved
+      .filter((id) => !shoppingIds.has(id))
+      .sort((a, b) => itemName(data, a).localeCompare(itemName(data, b)));
+    const list = el("ul", { class: "step-list" });
+    for (const id of unused) {
+      const name = itemName(data, id);
+      list.append(
+        el(
+          "li",
+          { class: "step" },
+          el("span", { class: "step-title", text: name }),
+          el("span", { class: "step-spacer" }),
+          priceField(id, name, "saved, not in this plan", null),
+        ),
+      );
+    }
+    const clear = el("button", { class: "button-quiet", type: "button", text: "Clear my prices" });
+    clear.addEventListener("click", () => {
+      for (const id of saved) {
+        delete state.prices[id];
+        savePrice(id, null);
+      }
+      update();
+    });
+    children.push(
+      section(
+        "saved-prices",
+        "Your prices",
+        unused.length > 0
+          ? list
+          : el("p", { class: "hint", text: "Every price you saved is in the shopping list." }),
+        el("div", { class: "copy-row" }, clear),
+      ),
+    );
+  }
+
   elements.result.replaceChildren(...children);
+  if (focusItem && priceInputs.has(focusItem)) priceInputs.get(focusItem).focus();
 }
 
 function stat(label, value, note) {
@@ -388,7 +461,7 @@ function changePrice(item, input, note) {
     return;
   }
   const copper = parseCopper(raw);
-  if (!Number.isFinite(copper)) {
+  if (copper === null) {
     input.setAttribute("aria-invalid", "true");
     note.textContent = "Use copper, or 1g 20s 5c.";
     note.classList.add("is-error");
@@ -416,17 +489,23 @@ function textFor(plan, entry, data) {
   const roughTotal = plan.unpriced.length > 0 || plan.training.some((item) => item.fee === null);
   lines.push("Total: " + formatMoney(plan.total) + (roughTotal ? " (known prices only)" : ""));
   if (plan.training.length > 0) {
-    lines.push("", "Training to buy:");
+    lines.push("", "Training:");
     for (const item of plan.training) {
-      lines.push(item.name + ": " + (item.fee === null ? "fee unknown" : formatMoney(item.fee)));
+      const level = item.kind === "rank" && item.level > 0 ? " (level " + item.level + ")" : "";
+      lines.push(item.name + level + ": " + (item.kind === "rank" && item.fee === 0 ? "free" : item.fee === null ? "fee unknown" : formatMoney(item.fee)));
     }
   }
   return lines.join("\n");
 }
 
-async function copyShopping(text, button) {
+async function copyShopping() {
+  document.activeElement.blur();
+  await rendered;
+  const button = document.getElementById("copy-shopping");
+  if (!button) return;
+  button.focus();
   try {
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(copyText);
     button.textContent = "Copied";
     setTimeout(() => {
       button.textContent = "Copy shopping list";
@@ -438,7 +517,7 @@ async function copyShopping(text, button) {
       rows: "6",
       "aria-label": "Shopping list to copy by hand",
     });
-    area.value = text;
+    area.value = copyText;
     button.after(area);
     area.focus();
     area.select();
@@ -474,27 +553,14 @@ function savePrice(id, copper) {
   }
 }
 
-function parseCopper(text) {
-  const value = text.trim().toLowerCase();
-  let total = 0;
-  let matched = false;
-  const pattern = /(\d+(?:\.\d+)?)\s*([gsc])/g;
-  let match;
-  while ((match = pattern.exec(value)) !== null) {
-    matched = true;
-    const amount = Number(match[1]);
-    if (match[2] === "g") total += amount * 10000;
-    else if (match[2] === "s") total += amount * 100;
-    else total += amount;
-  }
-  if (matched) return Math.round(total);
-  if (/^\d+$/.test(value)) return Number(value);
-  return Number.NaN;
-}
-
 function formatCrafts(crafts) {
   const rounded = Math.round(crafts * 10) / 10;
   return (Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)) + (rounded === 1 ? " craft" : " crafts");
+}
+
+function feeText(item) {
+  if (item.kind === "rank" && item.fee === 0) return "Free";
+  return item.fee === null ? "Fee unknown" : formatMoney(item.fee);
 }
 
 function colourAt(thresholds, skill) {
@@ -505,12 +571,4 @@ function colourAt(thresholds, skill) {
 
 function itemName(data, id) {
   return data.items[String(id)].name;
-}
-
-elements.form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  update();
-});
-for (const input of [elements.profession, elements.from, elements.to, elements.sell, ...elements.sources]) {
-  input.addEventListener("change", update);
 }

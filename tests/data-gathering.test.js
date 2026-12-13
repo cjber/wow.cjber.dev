@@ -111,6 +111,33 @@ test("the starting zones' smaller nodes stay in their starting zones", () => {
   }
 });
 
+test("spawn groups place their nodes in their zones", () => {
+  // Fixed spawn rows alone miss these: they come from ID 0 rows whose spawn group picks the node.
+  const cases = [
+    [215, "Rich Thorium Vein", [1422, 1423, 1449, 1451]],
+    [214, "Small Thorium Vein", [1422, 1423, 1428, 1449, 1451]],
+    [217, "Dark Iron Deposit", [1428]],
+    [424, "Gromsblood", [1419]],
+  ];
+  for (const [nodeId, name, zones] of cases) {
+    const found = zonesOf(nodeId);
+    for (const zone of zones) assert.ok(found.includes(zone), `${name} is not in zone ${zone}`);
+  }
+});
+
+test("the Ooze Covered nodes are where their groups are", () => {
+  // The dump's ooze groups hold Mithril, Silver and Gold in Thousand Needles, Feralas and Tanaris,
+  // Thorium and Truesilver in Feralas and Un'Goro, and Rich Thorium and Truesilver in Silithus.
+  for (const nodeId of [207, 209, 210]) {
+    for (const zone of [1441, 1444, 1446]) assert.ok(zonesOf(nodeId).includes(zone), `${nodeId} in ${zone}`);
+  }
+  for (const zone of [1444, 1449, 1451]) {
+    assert.ok(zonesOf(211).includes(zone), `Ooze Covered Truesilver in ${zone}`);
+  }
+  for (const zone of [1444, 1449]) assert.ok(zonesOf(213).includes(zone), `Ooze Covered Thorium in ${zone}`);
+  assert.ok(zonesOf(212).includes(1451), "Ooze Covered Rich Thorium in Silithus");
+});
+
 test("missing names the nodes without a known position", () => {
   const listed = new Set(gathering.missing);
   const placed = new Set(gathering.nodes.map((node) => node.name));

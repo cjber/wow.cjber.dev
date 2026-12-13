@@ -410,14 +410,18 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     context.textBaseline = "middle";
     const padding = 9;
     const boxHeight = 28;
-    const boxWidth = Math.min(context.measureText(hover.label).width + padding * 2, Math.max(width - 8, 40));
+    const maxBoxWidth = Math.max(width - 8, 40);
+    const fullWidth = context.measureText(hover.label).width + padding * 2;
+    const boxWidth = Math.min(fullWidth, maxBoxWidth);
     const boxX = clamp(point.x + 12, 4, Math.max(4, width - boxWidth - 4));
     const boxY = clamp(point.y - 18 - boxHeight, 4, Math.max(4, height - boxHeight - 4));
     let text = hover.label;
-    while (text.length > 1 && context.measureText(`${text}...`).width > boxWidth - padding * 2) {
-      text = text.slice(0, -1);
+    if (fullWidth > maxBoxWidth) {
+      while (text.length > 1 && context.measureText(`${text}...`).width > boxWidth - padding * 2) {
+        text = text.slice(0, -1);
+      }
+      text = `${text}...`;
     }
-    if (text !== hover.label) text = `${text}...`;
 
     context.fillStyle = "rgba(20, 16, 11, 0.94)";
     context.strokeStyle = "rgba(217, 164, 65, 0.65)";
@@ -479,7 +483,8 @@ export function createMap(canvas, maps, { onSelect } = {}) {
       if (String(marker.map) !== currentId) continue;
       const projected = project(view, marker.x, marker.y, width, height);
       const distance = (projected.x - point.x) ** 2 + (projected.y - point.y) ** 2;
-      if (distance <= bestDistance) {
+      if (distance > HIT_RADIUS * HIT_RADIUS) continue;
+      if (best === null || distance < bestDistance) {
         bestDistance = distance;
         best = marker;
       }
@@ -681,6 +686,7 @@ export function createMap(canvas, maps, { onSelect } = {}) {
   }
 
   function onKeyDown(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (!view) return;
     const step = event.shiftKey ? 150 : KEY_PAN;
     let handled = true;

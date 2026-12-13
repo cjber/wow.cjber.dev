@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw the tools' continent maps from the shortest-path-forever walking map.
 
-    python3 scripts/tools-data/map.py [--addon DIR] [--out DIR] [--preview DIR] [--only 0,1,2991]
+    python3 scripts/tools-data/map.py --addon DIR [--out DIR] [--preview DIR] [--scratch DIR] [--only 0,1,2991]
 
 scripts/tools-data/map.lua extracts one map's walkable ground, heights, painted roads and zone squares from
 the addon checkout (read only). This file turns those rasters into an antique parchment atlas: hillshade from
@@ -43,7 +43,7 @@ FLAT = LIGHT_Z
 def parse_args(argv=None):
     root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--addon", type=Path, default=Path("/home/cjber/drive/proj/wow/shortest-path-forever"))
+    parser.add_argument("--addon", type=Path, required=True, help="shortest-path-forever checkout to read")
     parser.add_argument("--out", type=Path, default=root / "site" / "tools" / "data")
     parser.add_argument("--preview", type=Path, help="directory for a downscaled preview PNG of each map")
     parser.add_argument("--scratch", type=Path, help="directory for the extracted rasters, default the system temp")
