@@ -42,7 +42,7 @@ Each line is what to do, then the generated default it replaces.
    blocks.
 4. Show the tool working, with real data, in the first screen. Replaces a centred headline with two
    buttons.
-5. Keep surfaces flat. Shade belongs to the map, the slot and the skill bar. Replaces glows, blur and
+5. Keep surfaces flat. Shade belongs to the map and the skill bar. Replaces glows, blur and
    gradient text.
 6. Set labels in sentence case. Replaces spaced capitals and a short label above a heading.
 7. Show the game's own icon for anything the game gives one. A way to travel has none, so it is

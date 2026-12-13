@@ -75,8 +75,8 @@ def node_items(path: Path) -> dict[str, int]:
 
 def decode(blp: bytes) -> Image.Image:
     """One BLP2 texture. Pillow reads the compressed kinds; encoding 3 is plain BGRA, which it does not."""
-    if blp[8] != 3:
-        return Image.open(io.BytesIO(blp)).convert("RGB")
+    if not blp.startswith(b"BLP2") or blp[8] != 3:
+        return Image.open(io.BytesIO(blp), formats=["BLP"]).convert("RGB")
     size = struct.unpack_from("<2I", blp, 12)
     start, length = struct.unpack_from("<I", blp, 20)[0], struct.unpack_from("<I", blp, 84)[0]
     return Image.frombytes("RGBA", size, blp[start : start + length], "raw", "BGRA").convert("RGB")
@@ -91,7 +91,9 @@ def fetch(icon: int, cache: Path) -> None:
         while not source.exists():
             try:
                 with urllib.request.urlopen(request, timeout=60) as response:
-                    source.write_bytes(response.read())
+                    blp = response.read()
+                decode(blp)  # so that only a real icon is kept
+                source.write_bytes(blp)
             except urllib.error.HTTPError as error:
                 if error.code != 429:
                     raise
@@ -107,8 +109,13 @@ def main(argv: list[str]) -> int:
     if len(argv) != 4:
         raise SystemExit("usage: icons.py <addons dir> <tables dir> <cache dir>")
     addons, tables, cache = (Path(value) for value in argv[1:])
+    cache /= BUILD
     by_item = item_icons(tables)
-    by_spell = {int(row["SpellID"]): int(row["SpellIconFileDataID"]) for row in table(tables, "SpellMisc")}
+    by_spell = {
+        int(row["SpellID"]): int(row["SpellIconFileDataID"])
+        for row in table(tables, "SpellMisc")
+        if row["DifficultyID"] == "0"
+    }
     by_skill = {int(row["ID"]): int(row["SpellIconFileID"]) for row in table(tables, "SkillLine")}
     gives = node_items(addons / "gathering-guide-forever/Data/Items.lua")
 

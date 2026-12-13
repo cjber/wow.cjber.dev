@@ -156,6 +156,7 @@ button, select, label:has(input) { cursor: pointer; }
 /* Icons and money */
 
 .slot {
+  display: block;
   flex: none;
   width: 34px;
   height: 34px;
@@ -377,7 +378,7 @@ th:last-child, td:last-child { padding-right: 16px; }
 }
 .hero-box h1 { font-size: 34px; }
 .hero-note { position: absolute; right: 16px; bottom: 12px; padding: 4px 10px; border-radius: 4px; background: var(--box); font-size: 15px; }
-.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 260px; gap: 18px; align-items: start; padding: 20px 28px 0; }
+.home-grid { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(0, 1.5fr) 260px; gap: 18px; align-items: start; padding: 20px 28px 0; }
 .addons li { display: grid; gap: 2px; padding: 12px 16px; border-bottom: 1px solid var(--row); }
 .addons li:last-child { border-bottom: 0; }
 .addons a { font-size: 18px; font-weight: 700; }
@@ -486,7 +487,7 @@ th:last-child, td:last-child { padding-right: 16px; }
 }
 
 @media (max-width: 1240px) {
-  .home-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); }
   .home-grid > :last-child { grid-column: 1 / -1; }
   .columns { grid-template-columns: minmax(0, 1fr); }
   .tool { grid-template-columns: 350px minmax(0, 1fr); }
@@ -527,9 +528,10 @@ th:last-child, td:last-child { padding-right: 16px; }
   .tool.is-planned .form { display: none; }
   .tool.is-planned #change { display: block; }
 
-  .home-grid { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 0; }
-  .home-grid :is(th, td) { padding-inline: 5px; }
+  .home-grid { padding: 16px 16px 0; }
+  .home-grid :is(th, td) { padding-inline: 4px; }
   .home-grid :is(th, td):first-child { padding-left: 14px; }
+  .home-grid .slot.small { display: none; }
   .home-grid :is(th, td):last-child { padding-right: 14px; }
   .zones, .notes { padding: 28px 16px 0; }
   .page { padding: 16px 16px 0; }

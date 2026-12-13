@@ -58,7 +58,7 @@ test("the home page's icons are the ones the tools show", () => {
   for (const [, slug, icon] of professionIcons) assert.equal(Number(icon), icons.professions[slug], slug);
   const { nodes } = JSON.parse(read("data/gathering.json"));
   const nodeIcons = [...html.matchAll(/class="slot small" src="icons\/(\d+)\.webp"[^>]*>([^<]+)</g)];
-  assert.ok(nodeIcons.length > 0);
+  assert.equal(nodeIcons.length, homeTable("gather-zones").length * 2);
   for (const [, icon, name] of nodeIcons) assert.equal(Number(icon), icons.nodes[nodes.find((node) => node.name === name).id], name);
 });
 
