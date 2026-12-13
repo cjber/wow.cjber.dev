@@ -1,6 +1,6 @@
 # wow.cjber.dev
 
-The site for the World of Warcraft: Forever addons by Cillian Berragan, served at https://wow.cjber.dev, and Peon, free web tools for the game at https://peon.gg: a route planner, a profession calculator and gathering maps.
+The site for the World of Warcraft: Forever addons by Cillian Berragan, served at https://wow.cjber.dev, and free web tools for the game at https://peon.gg: a route planner, a profession calculator and gathering maps.
 
 Cloudflare Pages (project `wow-cjber-dev`) deploys `site/` from `main` as is: static HTML, CSS and images, with no build step. Pages Functions in `functions/` add the live download counts. A second project, `peon`, deploys `peon/` the same way, without functions.
 

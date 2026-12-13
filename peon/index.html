@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Peon: maps and calculators for WoW: Forever</title>
+<title>peon.gg: maps and calculators for WoW: Forever</title>
 <meta name="description" content="Time a journey across Azeroth, cost a profession from 1 to 300, or find herb and ore spawn points by zone in World of Warcraft: Forever.">
 <link rel="canonical" href="https://peon.gg/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0b0d10">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Peon">
-<meta property="og:title" content="Peon: maps and calculators for WoW: Forever">
+<meta property="og:site_name" content="peon.gg">
+<meta property="og:title" content="peon.gg: maps and calculators for WoW: Forever">
 <meta property="og:description" content="Time a journey across Azeroth, cost a profession from 1 to 300, or find herb and ore spawn points by zone in World of Warcraft: Forever.">
 <meta property="og:url" content="https://peon.gg/">
 <meta property="og:image" content="https://peon.gg/og.jpg">
@@ -42,7 +42,7 @@
 
 <main id="tools">
   <div class="hero">
-    <canvas id="home-map" aria-label="Map of the route from Thunder Bluff to Orgrimmar">A map of the route from Thunder Bluff to Orgrimmar.</canvas>
+    <canvas id="home-map">A map of the route from Thunder Bluff to Orgrimmar.</canvas>
     <form class="hero-box" id="planner" action="route/">
       <h1>Maps, routes and costs for WoW: Forever</h1>
       <div class="field">
@@ -71,7 +71,7 @@
           </select>
         </div>
       </div>
-      <button class="button" id="find">Find the fastest route</button>
+      <button class="button" id="find" disabled>Find the fastest route</button>
       <p class="error" id="planner-error" role="alert" hidden></p>
     </form>
     <p class="hero-note" id="home-caption"></p>

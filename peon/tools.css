@@ -470,7 +470,7 @@ th:last-child, td:last-child { padding-right: 16px; }
 .materials { display: flex; flex-wrap: wrap; gap: 6px 10px; color: var(--dim); font-size: 15px; }
 .materials li { position: relative; display: flex; align-items: center; gap: 5px; }
 .price-input { width: 82px !important; height: 30px !important; padding: 0 7px !important; text-align: right; }
-/* A material's name, always there for a screen reader and drawn while the pointer is on its icon. */
+/* A material's name, always there for a screen reader and drawn while its icon is hovered, focused or tapped. */
 .tip {
   position: absolute;
   left: 0;
@@ -485,7 +485,7 @@ th:last-child, td:last-child { padding-right: 16px; }
   border: 1px solid var(--edge);
   border-radius: 4px;
 }
-.materials li:hover .tip { opacity: 1; }
+.materials li:is(:hover, :focus) .tip { opacity: 1; }
 
 /* Gathering */
 

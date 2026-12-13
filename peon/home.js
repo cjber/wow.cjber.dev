@@ -25,8 +25,12 @@ try {
   to.value = labelOf(JOURNEY.to);
   form.addEventListener("submit", openRoute);
   form.addEventListener("change", (event) => {
-    if (event.target.name === "faction") fillPlaces();
+    if (event.target.name !== "faction") return;
+    fillPlaces();
+    // An end the other side cannot use would only fail on submit.
+    for (const input of [from, to]) if (!placeOf(input)) input.value = "";
   });
+  document.getElementById("find").disabled = false;
   drawJourney();
 } catch {
   error.textContent = "The map could not be loaded. Reload the page to try again.";

@@ -457,7 +457,7 @@ function materials(data, recipe, crafts) {
     recipe.reagents.map(([id, count]) =>
       el(
         "li",
-        null,
+        { tabindex: "0" },
         slot(itemGlyph(data.items[String(id)].class), "small"),
         formatCount(Math.ceil(crafts - 1e-9) * count),
         el("span", { class: "tip", text: " " + itemName(data, id) }),
