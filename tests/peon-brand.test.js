@@ -10,11 +10,12 @@ const SCRIPTS = ["home.js", "route/route.js", "professions/professions.js", "gat
 const css = read("tools.css").replace(/\/\*[\s\S]*?\*\//g, "");
 
 test("the stylesheet keeps to the drawn style", () => {
-  for (const property of ["gradient(", "box-shadow", "text-shadow", "backdrop-filter", "text-transform", "letter-spacing", "@keyframes", "transition"]) {
+  for (const property of ["gradient(", "text-shadow", "backdrop-filter", "text-transform", "letter-spacing", "@keyframes", "transition"]) {
     assert.ok(!css.includes(property), `tools.css uses ${property}`);
   }
+  for (const [, shadow] of css.matchAll(/box-shadow:\s*([^;]+);/g)) assert.match(shadow, /^inset /, "only the map's edge is shaded");
   for (const [, radius] of css.matchAll(/border-radius:\s*([^;]+);/g)) {
-    assert.ok(["0", "2px", "50%"].includes(radius), `border-radius ${radius}`);
+    assert.ok(["0", "50%"].includes(radius), `border-radius ${radius}`);
   }
 });
 
@@ -23,8 +24,19 @@ test("colours are named once, in :root", () => {
   assert.deepEqual(rules.match(/#[0-9a-f]{3,8}\b(?=[^{}]*\})|rgba?\(|hsla?\(/gi) ?? [], []);
 });
 
-test("Overpass is the only web font and no page loads a third-party file", () => {
-  assert.deepEqual([...css.matchAll(/font-family:\s*([^;]+);/g)].map((match) => match[1]), ["Overpass"]);
+test("the stylesheet uses the three map faces and files that exist", () => {
+  const faces = [...css.matchAll(/@font-face\s*\{[^}]*?font-family:\s*"([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual([...new Set(faces)].sort(), ["Grenze Gotisch", "IM Fell English", "IM Fell English SC"]);
+  const files = new Set([...css.matchAll(/url\("([^"]+)"\)/g)].map((match) => match[1]));
+  for (const path of files) assert.ok(fs.existsSync(new URL(path, root)), path);
+  for (const folder of ["fonts", "glyphs"]) {
+    for (const name of fs.readdirSync(new URL(`${folder}/`, root)).filter((entry) => !entry.endsWith(".txt"))) {
+      assert.ok(files.has(`${folder}/${name}`), `${folder}/${name} is unused`);
+    }
+  }
+});
+
+test("no page loads a third-party file or styles itself inline", () => {
   for (const page of PAGES) {
     const html = read(page);
     const loaded = [...html.matchAll(/<(?:script|img|link)\b[^>]*>/g)].map(([tag]) => tag).filter((tag) => !tag.includes('rel="canonical"'));

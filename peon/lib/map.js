@@ -6,24 +6,31 @@ const WHEEL_RATE = 0.0015;
 const KEY_PAN = 60;
 const HIT_RADIUS = 12;
 const MARKER_RADIUS = 4.5;
-// A post's ring sits up and to the right of the place it marks.
-const POST = { x: 9, y: -27, radius: 9, reach: 40 };
-const FONT = 'Overpass, "Segoe UI", system-ui, sans-serif';
-// The sea of the map images, so the canvas around an image reads as more of the same sea.
-const GROUND = "#b0bdbd";
-export const INK = "#14272f";
-export const RED = "#b3201a";
-const PAPER = "#ffffff";
-const HALO = "rgba(255, 255, 255, 0.85)";
+const START_RADIUS = 7;
+const FONT = '"IM Fell English", Georgia, serif';
+// The bare paper of the map images, so the canvas around an image reads as more of the same sheet.
+const GROUND = "#dcc690";
+export const INK = "#3a2211";
+export const RED = "#a32015";
+const SEA = "#1d4757";
+const PAPER = "#f6e8c4";
+const HALO = "rgba(246, 232, 196, 0.9)";
 
-const PATH_STYLES = {
-  walk: { color: INK, width: 3, dash: [0.1, 6] },
-  flight: { color: RED, width: 3, dash: null },
-  boat: { color: "#1d5c86", width: 3, dash: [8, 6] },
-  zeppelin: { color: "#1d5c86", width: 3, dash: [8, 6] },
-  portal: { color: "#7a4aa8", width: 2, dash: null },
-  tram: { color: INK, width: 3, dash: [8, 6] },
-  lift: { color: INK, width: 3, dash: [8, 6] },
+// Where the compass lines of each map meet, as a share of its height and width from the north west.
+const COMPASS = { x: 0.9, y: 0.4 };
+const ROSE_RADIUS = 46;
+const ROSE_INSET = ROSE_RADIUS + 34;
+const ROSE_MIN_WIDTH = 480;
+const BEARING = "rgba(58, 34, 17, 0.26)";
+
+export const PATH_STYLES = {
+  walk: { color: INK, width: 3.5, dash: [0.1, 7] },
+  flight: { color: RED, width: 3.5, dash: [12, 8] },
+  boat: { color: SEA, width: 3.5, dash: [12, 8] },
+  zeppelin: { color: SEA, width: 3.5, dash: [12, 8] },
+  portal: { color: "#6a3d8f", width: 3, dash: null },
+  tram: { color: INK, width: 3.5, dash: [12, 8] },
+  lift: { color: INK, width: 3.5, dash: [12, 8] },
 };
 
 function clamp(value, min, max) {
@@ -201,7 +208,7 @@ export function createMap(canvas, maps, { onSelect } = {}) {
 
   function drawMessage(message) {
     context.fillStyle = INK;
-    context.font = `600 16px ${FONT}`;
+    context.font = `20px ${FONT}`;
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillText(message, width / 2, height / 2);
@@ -235,47 +242,108 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     );
   }
 
-  function drawZoneLabels(map) {
-    const candidates = [];
-    for (const zone of map.zones) {
-      const zoneWidth = Math.abs(zone.maxY - zone.minY) * view.scale;
-      const zoneHeight = Math.abs(zone.maxX - zone.minX) * view.scale;
-      if (zoneWidth < 28 || zoneHeight < 14) continue;
-      const point = project(
-        view,
-        (zone.minX + zone.maxX) / 2,
-        (zone.minY + zone.maxY) / 2,
-        width,
-        height,
-      );
-      if (point.x < -80 || point.x > width + 80 || point.y < -20 || point.y > height + 20) continue;
-      candidates.push({ name: zone.name, point, zoneWidth, area: zoneWidth * zoneHeight });
+  // The sixteen bearings an old chart rules across its seas, fixed to the map so they move with it.
+  function drawBearings(map) {
+    const centre = project(
+      view,
+      map.xMax - map.height * map.res * COMPASS.y,
+      map.yMax - map.width * map.res * COMPASS.x,
+      width,
+      height,
+    );
+    const reach = Math.hypot(centre.x, centre.y) + width + height;
+    context.beginPath();
+    for (let i = 0; i < 16; i += 1) {
+      const angle = (i * Math.PI) / 8;
+      context.moveTo(centre.x, centre.y);
+      context.lineTo(centre.x + Math.cos(angle) * reach, centre.y + Math.sin(angle) * reach);
     }
-    candidates.sort((a, b) => b.area - a.area);
+    context.lineWidth = 0.8;
+    context.strokeStyle = BEARING;
+    context.stroke();
+  }
 
-    context.font = `600 13px ${FONT}`;
+  function roseBox() {
+    const reach = ROSE_RADIUS + 26;
+    return { x: width - ROSE_INSET - reach, y: height - ROSE_INSET - reach, width: reach * 2, height: reach * 2 };
+  }
+
+  // North is always up, so the rose stays in its corner while the map moves beneath it.
+  function drawRose(x, y) {
+    const point = (angle, length) => [x + Math.sin(angle) * length, y - Math.cos(angle) * length];
+    context.lineWidth = 1.2;
+    context.lineJoin = "miter";
+    context.strokeStyle = INK;
+    for (const share of [0.62, 0.55]) {
+      context.beginPath();
+      context.arc(x, y, ROSE_RADIUS * share, 0, Math.PI * 2);
+      context.stroke();
+    }
+    for (const [turn, length, waist] of [[Math.PI / 4, 0.72, 0.21], [0, 1, 0.27]]) {
+      for (let i = 0; i < 4; i += 1) {
+        const angle = turn + (i * Math.PI) / 2;
+        for (const side of [-1, 1]) {
+          context.beginPath();
+          context.moveTo(x, y);
+          context.lineTo(...point(angle + (side * Math.PI) / 4, ROSE_RADIUS * waist));
+          context.lineTo(...point(angle, ROSE_RADIUS * length));
+          context.closePath();
+          context.fillStyle = side < 0 ? INK : PAPER;
+          context.fill();
+          context.stroke();
+        }
+      }
+    }
+    context.font = `20px ${FONT}`;
     context.textAlign = "center";
     context.textBaseline = "middle";
-    const placed = [];
-    for (const candidate of candidates) {
-      const labelWidth = context.measureText(candidate.name).width;
-      if (labelWidth > candidate.zoneWidth * 0.9 || labelWidth > width * 0.8) continue;
-      const box = {
-        x: candidate.point.x - labelWidth / 2 - 4,
-        y: candidate.point.y - 10,
-        width: labelWidth + 8,
-        height: 20,
-      };
-      if (box.x < 2 || box.x + box.width > width - 2 || box.y < 2 || box.y + box.height > height - 2) continue;
-      if (placed.some((other) => overlaps(other, box))) continue;
-      placed.push(box);
+    drawText("N", x, y - ROSE_RADIUS - 13);
+  }
 
-      context.lineJoin = "round";
-      context.lineWidth = 3.5;
-      context.strokeStyle = HALO;
-      context.strokeText(candidate.name, candidate.point.x, candidate.point.y);
-      context.fillStyle = INK;
-      context.fillText(candidate.name, candidate.point.x, candidate.point.y);
+  function drawText(text, x, y) {
+    context.lineJoin = "round";
+    context.lineWidth = 4;
+    context.strokeStyle = HALO;
+    context.strokeText(text, x, y);
+    context.fillStyle = INK;
+    context.fillText(text, x, y);
+  }
+
+  function drawLabels(map) {
+    const placed = width >= ROSE_MIN_WIDTH ? [roseBox()] : [];
+    const place = (text, x, y) => {
+      const labelWidth = context.measureText(text).width;
+      const box = { x: x - labelWidth / 2 - 4, y: y - 11, width: labelWidth + 8, height: 22 };
+      if (box.x < 2 || box.x + box.width > width - 2 || box.y < 2 || box.y + box.height > height - 2) return;
+      if (placed.some((other) => overlaps(other, box))) return;
+      placed.push(box);
+      drawText(text, x, y);
+    };
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+
+    // A journey's ends are named first, so a zone's name gives way to them.
+    context.font = `20px ${FONT}`;
+    for (const marker of markers) {
+      if (!marker.name || String(marker.map) !== currentId) continue;
+      const point = project(view, marker.x, marker.y, width, height);
+      placed.push({ x: point.x - 12, y: point.y - 12, width: 24, height: 24 });
+      const half = context.measureText(marker.name).width / 2 + 8;
+      place(marker.name, clamp(point.x, half, Math.max(half, width - half)), point.y + 28);
+    }
+
+    const zones = map.zones
+      .map((zone) => ({
+        name: zone.name,
+        point: project(view, (zone.minX + zone.maxX) / 2, (zone.minY + zone.maxY) / 2, width, height),
+        zoneWidth: (zone.maxY - zone.minY) * view.scale,
+        zoneHeight: (zone.maxX - zone.minX) * view.scale,
+      }))
+      .filter((zone) => zone.zoneWidth >= 28 && zone.zoneHeight >= 14)
+      .sort((a, b) => b.zoneWidth * b.zoneHeight - a.zoneWidth * a.zoneHeight);
+    context.font = `italic 18px ${FONT}`;
+    for (const { name, point, zoneWidth } of zones) {
+      if (context.measureText(name).width <= zoneWidth * 0.9) place(name, point.x, point.y);
     }
   }
 
@@ -320,28 +388,25 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     context.restore();
   }
 
-  // The journey's ends are the post from the wordmark, planted on the place it marks.
-  function drawPost(point, color) {
-    const outline = new Path2D();
-    outline.moveTo(point.x, point.y);
-    outline.lineTo(point.x, point.y + POST.y);
-    outline.arc(point.x + POST.x, point.y + POST.y, POST.radius, Math.PI, Math.PI * 3);
-    context.fillStyle = PAPER;
+  // The journey ends where the cross is.
+  function drawCross(point, color) {
     context.beginPath();
-    context.arc(point.x + POST.x, point.y + POST.y, POST.radius, 0, Math.PI * 2);
-    context.fill();
-    context.lineJoin = "round";
-    context.lineWidth = 8;
+    context.moveTo(point.x - 10, point.y - 9);
+    context.lineTo(point.x + 10, point.y + 10);
+    context.moveTo(point.x + 10, point.y - 10);
+    context.lineTo(point.x - 9, point.y + 9);
+    context.lineCap = "round";
+    context.lineWidth = 10;
     context.strokeStyle = PAPER;
-    context.stroke(outline);
+    context.stroke();
     context.lineWidth = 5;
     context.strokeStyle = color;
-    context.stroke(outline);
+    context.stroke();
   }
 
   function drawMarkerGroup(group) {
-    if (group.shape === "post") {
-      for (const point of group.points) drawPost(point, group.color);
+    if (group.shape === "cross") {
+      for (const point of group.points) drawCross(point, group.color);
       return;
     }
     context.beginPath();
@@ -353,14 +418,15 @@ export function createMap(canvas, maps, { onSelect } = {}) {
         context.lineTo(point.x - 5.5, point.y);
         context.closePath();
       } else {
-        context.moveTo(point.x + MARKER_RADIUS, point.y);
-        context.arc(point.x, point.y, MARKER_RADIUS, 0, Math.PI * 2);
+        const radius = group.shape === "start" ? START_RADIUS : MARKER_RADIUS;
+        context.moveTo(point.x + radius, point.y);
+        context.arc(point.x, point.y, radius, 0, Math.PI * 2);
       }
     }
-    if (group.shape === "ring") {
+    if (group.shape === "ring" || group.shape === "start") {
       context.fillStyle = PAPER;
       context.fill();
-      context.lineWidth = 2.5;
+      context.lineWidth = group.shape === "start" ? 4 : 2.5;
       context.strokeStyle = group.color;
       context.stroke();
       return;
@@ -378,7 +444,7 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     for (const marker of markers) {
       if (String(marker.map) !== currentId) continue;
       const point = project(view, marker.x, marker.y, width, height);
-      if (point.x < -16 || point.x > width + 16 || point.y < -16 || point.y > height + POST.reach) continue;
+      if (point.x < -16 || point.x > width + 16 || point.y < -16 || point.y > height + 16) continue;
       const key = `${marker.shape} ${marker.color}`;
       let group = groups.get(key);
       if (!group) {
@@ -393,33 +459,27 @@ export function createMap(canvas, maps, { onSelect } = {}) {
   function drawHover() {
     if (!hover) return;
     const point = project(view, hover.x, hover.y, width, height);
-    if (point.x < -20 || point.x > width + 20 || point.y < -20 || point.y > height + POST.reach) return;
-    const post = hover.shape === "post";
-    if (!post) {
-      context.beginPath();
-      context.arc(point.x, point.y, MARKER_RADIUS + 4.5, 0, Math.PI * 2);
-      context.lineWidth = 5;
-      context.strokeStyle = PAPER;
-      context.stroke();
-      context.lineWidth = 2.5;
-      context.strokeStyle = INK;
-      context.stroke();
-    }
+    if (point.x < -20 || point.x > width + 20 || point.y < -20 || point.y > height + 20) return;
+    context.beginPath();
+    context.arc(point.x, point.y, MARKER_RADIUS + 4.5, 0, Math.PI * 2);
+    context.lineWidth = 5;
+    context.strokeStyle = PAPER;
+    context.stroke();
+    context.lineWidth = 2.5;
+    context.strokeStyle = INK;
+    context.stroke();
     if (!hover.label) return;
 
-    context.font = `600 15px ${FONT}`;
+    context.font = `18px ${FONT}`;
     context.textAlign = "left";
     context.textBaseline = "middle";
     const padding = 9;
-    const boxHeight = 28;
+    const boxHeight = 30;
     const maxBoxWidth = Math.max(width - 8, 40);
     const fullWidth = context.measureText(hover.label).width + padding * 2;
     const boxWidth = Math.min(fullWidth, maxBoxWidth);
-    // A post's label goes beside its ring, on whichever side has room.
-    const right = point.x + (post ? 26 : 12);
-    const left = post && right + boxWidth > width - 4 ? point.x - 8 - boxWidth : right;
-    const boxX = clamp(left, 4, Math.max(4, width - boxWidth - 4));
-    const boxY = clamp(post ? point.y + POST.y - boxHeight / 2 : point.y - 18 - boxHeight, 4, Math.max(4, height - boxHeight - 4));
+    const boxX = clamp(point.x + 12, 4, Math.max(4, width - boxWidth - 4));
+    const boxY = clamp(point.y - 18 - boxHeight, 4, Math.max(4, height - boxHeight - 4));
     let text = hover.label;
     if (fullWidth > maxBoxWidth) {
       while (text.length > 1 && context.measureText(`${text}...`).width > boxWidth - padding * 2) {
@@ -459,10 +519,12 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     context.beginPath();
     context.rect(0, 0, width, height);
     context.clip();
+    drawBearings(map);
     drawPaths();
     drawMarkers();
     // Labels sit above the markers: a spawn map can put dozens of markers over a zone centre.
-    drawZoneLabels(map);
+    drawLabels(map);
+    if (width >= ROSE_MIN_WIDTH) drawRose(width - ROSE_INSET, height - ROSE_INSET);
     drawHover();
     context.restore();
   }
@@ -483,10 +545,7 @@ export function createMap(canvas, maps, { onSelect } = {}) {
       const marker = markers[i];
       if (String(marker.map) !== currentId) continue;
       const projected = project(view, marker.x, marker.y, width, height);
-      let distance = (projected.x - point.x) ** 2 + (projected.y - point.y) ** 2;
-      if (marker.shape === "post") {
-        distance = Math.min(distance, (projected.x + POST.x - point.x) ** 2 + (projected.y + POST.y - point.y) ** 2);
-      }
+      const distance = (projected.x - point.x) ** 2 + (projected.y - point.y) ** 2;
       if (distance > HIT_RADIUS * HIT_RADIUS) continue;
       if (best === null || distance < bestDistance) {
         bestDistance = distance;
@@ -498,7 +557,7 @@ export function createMap(canvas, maps, { onSelect } = {}) {
 
   function setHover(marker) {
     const next = marker
-      ? { id: marker.id, x: marker.x, y: marker.y, shape: marker.shape, label: marker.label }
+      ? { id: marker.id, x: marker.x, y: marker.y, label: marker.label }
       : null;
     const changed = next === null
       ? hover !== null
@@ -738,7 +797,9 @@ export function createMap(canvas, maps, { onSelect } = {}) {
   canvas.addEventListener("keydown", onKeyDown);
   window.addEventListener("resize", invalidate);
   new ResizeObserver(invalidate).observe(canvas);
-  canvas.ownerDocument.fonts.ready.then(invalidate);
+  // Only the canvas uses the italic, so nothing else asks the browser for it.
+  const { fonts } = canvas.ownerDocument;
+  Promise.all([fonts.load(`20px ${FONT}`), fonts.load(`italic 18px ${FONT}`)]).then(invalidate, () => {});
 
   invalidate();
 

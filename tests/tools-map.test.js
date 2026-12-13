@@ -189,7 +189,7 @@ function makeCanvas({ width = 800, height = 600 } = {}) {
   const context = makeContext();
   const document = {
     activeElement: null,
-    fonts: { ready: new Promise(() => {}) },
+    fonts: { load: () => new Promise(() => {}) },
   };
   const canvas = {
     ownerDocument: document,
@@ -393,12 +393,17 @@ test("flight paths follow their recorded points without arc kinks", () => {
   map.show(0);
   map.fit({ minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 });
   map.setMarkers([]);
-  const before = canvas.context.calls.length;
-  map.setPaths([{ map: 0, mode: "flight", points: [0, 0, 300, 400, 700, 900] }]);
-  const calls = canvas.context.calls.slice(before);
+  const drawn = (paths) => {
+    const before = canvas.context.calls.length;
+    map.setPaths(paths);
+    return canvas.context.calls.slice(before);
+  };
+  const lines = (calls) => calls.filter((call) => call.name === "lineTo").length;
+  const bare = drawn([]);
+  const calls = drawn([{ map: 0, mode: "flight", points: [0, 0, 300, 400, 700, 900] }]);
   assert.equal(calls.filter((call) => call.name === "quadraticCurveTo").length, 0,
     "a flight has no bowed segments");
-  assert.equal(calls.filter((call) => call.name === "lineTo").length, 4,
+  assert.equal(lines(calls) - lines(bare), 4,
     "the two segments are stroked as straight, joined lines");
 });
 

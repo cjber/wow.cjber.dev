@@ -4,9 +4,9 @@
     python3 scripts/tools-data/map.py --addon DIR [--out DIR] [--preview DIR] [--scratch DIR] [--only 0,1,2991]
 
 scripts/tools-data/map.lua extracts one map's walkable ground, heights, painted roads and zone squares from
-the addon checkout (read only). This file turns those rasters into an antique parchment atlas: hillshade from
-the stored heights, calm blue-grey water, dark relief on steep ground, stippled bare rock where the walking map
-has no ground, thin warm roads and faint dashed zone borders. It writes peon/data/map-<map>.webp and
+the addon checkout (read only). This file draws those rasters as an old map in brown ink on parchment: hillshade
+from the stored heights, darker relief on steep ground, hatched bare rock where the walking map has no ground,
+an inked coast with waterlines fading out to sea, thin roads and faint dashed zone borders. It writes peon/data/map-<map>.webp and
 peon/data/maps.json. Pillow writes the WebP when it is installed (numpy is not needed); otherwise the
 rasters go to ImageMagick from a PPM.
 """
@@ -26,18 +26,19 @@ QUALITIES = (82, 76, 70, 66, 62, 58, 54, 50, 46)
 MAPS = (0, 1, 2991)
 LAND = (1, 3)  # ground and steep ground
 
-# Palette: warm parchment land, blue-grey water, warm ink lines, chosen to stay readable under coloured markers.
-PARCHMENT = (207, 191, 158)
-MOUNTAIN = (152, 134, 106)
-ROCK = (164, 148, 125)
-STIPPLE = 0.8  # ink of a rock stipple dot
-SEA = (175, 189, 190)
-LAKE = (192, 203, 201)
-ROAD = (168, 118, 52)
-BORDER = (122, 98, 66)
-COAST = (80, 63, 41)
+# Palette: one brown ink on parchment. The sea is bare paper, the page colour in peon/tools.css.
+INK = (58, 34, 17)
+GLOW = (246, 232, 196)  # paper where the light falls
+PAPER = (220, 198, 144)
+PARCHMENT = (226, 205, 157)
+MOUNTAIN = (188, 160, 112)
+ROCK = (196, 169, 120)
+HATCH = 0.45  # ink of a hatching line on bare rock
+ROAD = (120, 74, 34)
+BORDER = (104, 66, 34)
+# Engraved waterlines: distance from the shore in pixels, and ink.
+WATERLINES = ((4, 0.5), (9, 0.38), (15, 0.28), (22, 0.2), (30, 0.13))
 LIGHT_X, LIGHT_Y, LIGHT_Z = -0.5, 0.5, 0.7071  # a low sun from the north-west
-FLAT = LIGHT_Z
 
 
 def parse_args(argv=None):
@@ -179,6 +180,34 @@ def incline(heights, solid, at, width, count, res):
     return (east - west) / (2 * res), (north - south) / (2 * res)
 
 
+def shore_distance(cells, sea, width, height):
+    """Chamfer distance in thirds of a pixel from each water pixel to the nearest shore, 0 on land."""
+    count = width * height
+    far = 3 * (WATERLINES[-1][0] + 2)
+    out = bytearray(far if cells[at] == 2 or (cells[at] == 0 and sea[at]) else 0 for at in range(count))
+    for order, ahead, beside in ((range(count), -width, -1), (range(count - 1, -1, -1), width, 1)):
+        for at in order:
+            best = out[at]
+            if not best:
+                continue
+            c = at % width
+            if 0 <= c + beside < width:
+                best = min(best, out[at + beside] + 3)
+            up = at + ahead
+            if 0 <= up < count:
+                best = min(best, out[up] + 3)
+                if c:
+                    best = min(best, out[up - 1] + 4)
+                if c + 1 < width:
+                    best = min(best, out[up + 1] + 4)
+            out[at] = best
+    return out
+
+
+def mix(colour, other, amount):
+    return tuple(a + (b - a) * amount for a, b in zip(colour, other))
+
+
 def render(meta, rasters):
     """The composited RGB raster, in image order (row 0 north, column 0 west)."""
     cells, heights, roads, zones = rasters
@@ -187,6 +216,7 @@ def render(meta, rasters):
     sea = open_water(cells, width, height)
     solid = bytearray(1 if cells[at] in LAND else 0 for at in range(count))
     relief = smooth_heights(heights, solid, width, height)
+    shore = shore_distance(cells, sea, width, height)
 
     zone_rows, zone_cols = meta["zoneRows"], meta["zoneCols"]
     zone_last_i = meta["zoneI0"] + zone_rows - 1
@@ -211,57 +241,32 @@ def render(meta, rasters):
             value = cells[index]
             zone = zones[zone_base + column_zone[c]] if zone_row >= 0 and column_zone[c] >= 0 else -1
             north_zone[c] = zone
-            if value == 2 or (value == 0 and sea[index]):
-                red, green, blue = LAKE if value == 2 and not sea[index] else SEA
+            if shore[index]:
+                away = shore[index] / 3
+                ink = next((ink for line, ink in WATERLINES if abs(away - line) < 0.6), 0)
+                red, green, blue = mix(PAPER, INK, 0.8 if away <= 1 else ink)
             elif value == 0:
-                # Blocked ground stores no height, so relief would be invented: stipple it as bare rock.
-                red, green, blue = (
-                    (ROCK[0] * STIPPLE, ROCK[1] * STIPPLE, ROCK[2] * STIPPLE)
-                    if ((index * 1103515245 + 12345) >> 16) % 4 == 0
-                    else ROCK
-                )
+                # Blocked ground stores no height, so relief would be invented: hatch it as bare rock.
+                red, green, blue = mix(ROCK, INK, HATCH if (r + c) % 5 == 0 else 0)
             else:
                 steep = value == 3
                 base = MOUNTAIN if steep else PARCHMENT
                 dx, dy = incline(relief, solid, index, width, count, res)
-                shadow = ((LIGHT_Z - LIGHT_X * dx - LIGHT_Y * dy) / math.sqrt(dx * dx + dy * dy + 1)) - FLAT
-                lift = max(0.6, min(1.16 if steep else 1.13, 1 + (1.1 if steep else 0.85) * shadow))
-                red, green, blue = base[0] * lift, base[1] * lift, base[2] * lift
+                shadow = ((LIGHT_Z - LIGHT_X * dx - LIGHT_Y * dy) / math.sqrt(dx * dx + dy * dy + 1)) - LIGHT_Z
+                lift = (2.4 if steep else 1.9) * shadow
+                light, strength = (GLOW, min(0.7, lift)) if lift > 0 else (INK, min(0.82, -lift))
+                red, green, blue = mix(base, light, strength)
                 coverage = roads[index]
                 if coverage and not steep:
                     # Coverage is a painted weight, so a faint wash over a wide area stays faint while a paved
-                    # street reads gold, and the road takes the same light as the ground under it.
-                    f = 0.7 * (coverage / 63) ** 0.8
-                    red, green, blue = (
-                        red + (ROAD[0] * lift - red) * f,
-                        green + (ROAD[1] * lift - green) * f,
-                        blue + (ROAD[2] * lift - blue) * f,
-                    )
-                if (
-                    (c and cells[index - 1] == 2)
-                    or (c + 1 < width and cells[index + 1] == 2)
-                    or (index >= width and cells[index - width] == 2)
-                    or (index + width < count and cells[index + width] == 2)
-                    or (c and sea[index - 1] and cells[index - 1] == 0)
-                    or (c + 1 < width and sea[index + 1] and cells[index + 1] == 0)
-                    or (index >= width and sea[index - width] and cells[index - width] == 0)
-                    or (index + width < count and sea[index + width] and cells[index + width] == 0)
-                ):
-                    red, green, blue = (
-                        red + (COAST[0] - red) * 0.55,
-                        green + (COAST[1] - green) * 0.55,
-                        blue + (COAST[2] - blue) * 0.55,
-                    )
+                    # street reads as a line.
+                    red, green, blue = mix((red, green, blue), ROAD, 0.7 * (coverage / 63) ** 0.8)
                 # Borders live on the land and only between two known, named squares: the zone bake does not
                 # reach every corner of the crop, and open water belongs to no zone.
                 vertical = c and north_zone[c - 1] > 0 and north_zone[c - 1] != zone
                 if zone > 0 and (vertical or (r and this_zone[c] > 0 and this_zone[c] != zone)):
                     if ((r if vertical else c) % 11) < 6:
-                        red, green, blue = (
-                            red + (BORDER[0] - red) * 0.42,
-                            green + (BORDER[1] - green) * 0.42,
-                            blue + (BORDER[2] - blue) * 0.42,
-                        )
+                        red, green, blue = mix((red, green, blue), BORDER, 0.5)
             grain = ((index * 1103515245 + 12345) >> 16) % 5 - 2
             rgb[at] = max(0, min(255, int(red) + grain))
             rgb[at + 1] = max(0, min(255, int(green) + grain))

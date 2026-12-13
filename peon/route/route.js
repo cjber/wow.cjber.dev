@@ -1,5 +1,5 @@
 import { loadData, formatTime, el } from "../lib/data.js";
-import { INK, RED, createMap } from "../lib/map.js";
+import { INK, PATH_STYLES, RED, createMap } from "../lib/map.js";
 import { planRoute, visiblePlaces } from "../lib/route.js";
 
 const SPEEDS = [7, 11.2, 14];
@@ -185,6 +185,18 @@ function stepMeta(leg) {
   return notes.join(", ");
 }
 
+// The whole journey as one bar, each leg as long as it takes and in its colour on the map.
+function journeyBar(result) {
+  const bar = el("div", { class: "journey", "aria-hidden": "true" });
+  for (const leg of result.legs) {
+    const part = el("span");
+    part.style.flexGrow = leg.seconds;
+    part.style.backgroundColor = PATH_STYLES[leg.mode].color;
+    bar.append(part);
+  }
+  return bar;
+}
+
 function renderSteps(result) {
   if (result.legs.length === 0) return;
   const list = el("ol", { class: "strip" });
@@ -201,7 +213,7 @@ function renderSteps(result) {
     );
   }
   list.append(
-    el("li", {}, el("span", { class: "strip-title", text: `Arrive at ${placesById.get(state.to).name}` })),
+    el("li", { class: "is-arrival" }, el("span", { class: "strip-title", text: `Arrive at ${placesById.get(state.to).name}` })),
   );
   steps.append(list);
 }
@@ -262,6 +274,11 @@ function boundsOf(points) {
   return { minX: minX - padX, minY: minY - padY, maxX: maxX + padX, maxY: maxY + padY };
 }
 
+// The map shows the zone already, so a place there goes by its own name.
+function mapName(place) {
+  return place.name.split(",")[0];
+}
+
 // Without a route the map still shows the chosen place, or the first continent.
 function showPlaceMap(shown) {
   map.setPaths([]);
@@ -272,8 +289,8 @@ function showPlaceMap(shown) {
       x: place.x,
       y: place.y,
       color: INK,
-      shape: "post",
-      label: place.name,
+      shape: "start",
+      name: mapName(place),
     })),
   );
   const first = shown.find((place) => maps[place.map]);
@@ -292,7 +309,7 @@ function renderMap(result, fromPlace, toPlace) {
     if (!views.has(mapId)) views.set(mapId, { paths: [], markers: new Map(), points: [] });
     return views.get(mapId);
   };
-  const mark = (place, shape, colour, label) => {
+  const mark = (place, shape, colour) => {
     const view = viewFor(place.map);
     view.markers.set(place.id, {
       id: place.id,
@@ -301,7 +318,7 @@ function renderMap(result, fromPlace, toPlace) {
       y: place.y,
       color: colour,
       shape,
-      label,
+      name: mapName(place),
     });
     view.points.push(place.x, place.y);
   };
@@ -320,12 +337,8 @@ function renderMap(result, fromPlace, toPlace) {
     view.points.push(place.x, place.y);
   };
 
-  if (fromPlace.id === toPlace.id) {
-    mark(fromPlace, "post", RED, `Start and finish: ${fromPlace.name}`);
-  } else {
-    mark(fromPlace, "post", INK, `Start: ${fromPlace.name}`);
-    mark(toPlace, "post", RED, `Finish: ${toPlace.name}`);
-  }
+  mark(fromPlace, "start", INK);
+  mark(toPlace, "cross", RED);
 
   for (const leg of result.legs) {
     const a = placesById.get(leg.from);
@@ -454,6 +467,7 @@ function render() {
       el("p", { class: "answer", text: formatTime(result.seconds) }),
     );
     if (notes.length > 0) summary.append(el("p", { class: "answer-note", text: notes.join(" ") }));
+    summary.append(journeyBar(result));
   }
 
   renderSteps(result);

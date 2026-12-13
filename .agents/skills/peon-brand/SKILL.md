@@ -5,53 +5,58 @@ description: Peon's identity and the strict rules that keep peon.gg from looking
 
 # Peon brand
 
-Peon is a road atlas for WoW: Forever. The terrain map is what the site has that others do not, and
-a peon was first someone who travels on foot. Every choice below follows from that. When something
-new is needed, ask what a printed road atlas does, and do that.
+Peon is an old map of Azeroth that answers questions. A player should feel they have unrolled
+something from inside the game's world, and still get the answer in seconds. When something new is
+needed, ask how an engraver of an antique atlas would have drawn it.
+
+Two ways to fail, equally bad: a page so clean it could sell accounting software, and a page so
+decorated that the answer is hard to find.
 
 ## Identity
 
-- **Map.** The map is the largest thing on any page that has one, and it runs out of the header
-  with no frame. It draws real journeys and real positions from `peon/data/`.
-- **Mark.** A red lowercase "p": a ring on a post. The same shape marks the start (ink) and the
-  finish (red) on the map. `favicon.svg` is the mark and the header SVG is the wordmark; redraw
-  neither.
-- **Colour.** Sampled from the map and named in `:root` in `tools.css`. Sea is the header and
-  footer, ink is text and the main button, white is the sheet. Red belongs to the route, the mark,
-  link hover and errors. A new colour must encode something on the map or in the game, as the
-  difficulty squares do.
-- **Type.** Overpass, drawn from American road signs, self-hosted. Size and weight carry all
-  hierarchy. Figures in columns are tabular.
-- **Layout.** The *sheet*: an index column beside a map that fills the window. A page without a map
-  is a *ledger*: the index column beside tables. Prose explaining the method goes in `.notes` at
-  the foot of the page.
-- **Answer.** A result is one large figure and a sentence that qualifies it. Detail follows as a
-  strip map (steps of a journey) or a table (anything with columns).
+- **Map.** The largest thing on any page that has one: inked coast, engraved waterlines, hatched
+  bare rock, a compass rose. `scripts/tools-data/map.py` draws it and `lib/map.js` letters it. It
+  shows real journeys and real positions from `peon/data/`.
+- **Journey.** A red dashed line from a ring to a red X, both named. This is the picture people
+  remember, so the first screen of the home page and the share image each show one.
+- **Name.** "Peon" set in the blackletter. The icon is its capital P in red on framed paper.
+- **Colour.** Brown ink on parchment, named in `:root` in `tools.css`, with one light look since
+  paper has no dark mode. Red belongs to the journey, the answer, the current page, hover and
+  errors. Any other colour must encode something in the game: travel over water, a portal, recipe
+  difficulty, a node.
+- **Type.** Grenze Gotisch, a blackletter, for the name, headings and the answer. IM Fell English,
+  cut from 17th century type, for everything read as text, with its italic for labels and its small
+  capitals for navigation and buttons. Its figure one looks like a capital I, so
+  `fonts/figure-one.woff2` replaces it.
+- **Layout.** The *sheet*: a panel of controls beside a map, in one double-ruled frame. A page
+  without a map is a *ledger*: the panel beside tables. Prose explaining the method goes in
+  `.notes` on the bare paper below.
+- **Answer.** One large red figure and a sentence that qualifies it. Detail follows as an itinerary
+  (the legs of a journey) or a table (anything with columns).
 
 ## Look
 
 Each line is what to do, then the generated default it replaces.
 
-1. Separate with space, a table rule or the edge of the map. Replaces cards, boxes in boxes,
-   shadows and coloured side borders.
-2. Corners are 2 px on controls and square elsewhere; circles only for map symbols. Replaces one
-   large radius, pills and badges.
-3. Fill with flat colour. Replaces gradients, glows, blur and textures.
-4. Set labels in sentence case at text size, in Overpass. Replaces small spaced capitals,
-   monospaced labels, and a short label above a heading.
+1. Frame a whole sheet once with a double rule, and separate inside it with a rule or dotted line.
+   Replaces cards, boxes in boxes and drop shadows.
+2. Corners are square; circles only for map symbols and node swatches. Replaces rounded cards,
+   pills and badges.
+3. Texture is paper staining, and shade is the worn edge of the map. Replaces gradients, glows and
+   blur, and the stock fantasy kit of torn edges, wax seals, gold bevels and leather.
+4. Set labels in sentence case in the italic. Replaces spaced capitals, monospaced labels and a
+   short label above a heading.
 5. Give unequal things unequal size, in the order people need them. Replaces rows of three matching
    blocks, bento grids and stat tiles.
 6. Show the tool working, with real data, in the first screen. Replaces a centred headline with two
    buttons.
-7. Use words. The only symbols are ones the map also draws. Replaces icon sets, icons in tinted
-   squares and emoji.
+7. A symbol is a solid ink drawing in `glyphs/` that names a tool or a means of travel, next to its
+   words. Replaces icon sets, icons in tinted squares and emoji.
 8. Number only what happens in order.
 9. Keep still. State changes are immediate; the map moves only when dragged or given a new route.
 10. Use native inputs, with a visible label and the browser's own behaviour.
 11. Pictures are captures of the site or drawings of its data. Nothing is made by an image model,
     and no Blizzard art, logo or character appears.
-
-Dark mode is the same page after dark: deep sea blue with the map dimmed. Check both schemes.
 
 ## Words
 
@@ -78,14 +83,14 @@ The reader plays the game and wants an answer. Write what a knowledgeable guildm
 
 `tests/peon-brand.test.js` holds the rules that are facts about files. The rest needs eyes:
 
-1. Capture every changed page at 1280 and 390 wide, in light and dark, under the CSP in
-   `_headers`, and look at each capture at full size. No console error and no sideways scroll.
-2. Cover the wordmark. If the page could belong to another product, it has drifted: find which
-   element came from habit and replace it with something from the atlas.
+1. Capture every changed page at 1280 and 390 wide under the CSP in `_headers`, and look at each
+   capture at full size. No console error and no sideways scroll.
+2. Cover the name. If the page could belong to another product, find which element came from habit
+   and redraw it from the map.
 3. Point at each element and say what a player loses without it. If nothing, delete it.
 4. Read all changed text aloud in one sitting, against the list above.
-5. Text contrast is at least 4.5:1, and map symbols and control edges at least 3:1, in both schemes.
+5. Text contrast is at least 4.5:1, and map symbols and control edges at least 3:1.
 6. Use the page by keyboard alone, with focus always visible.
 
-Passing the list is the floor. Banning one habit tends to bring in the next most common one, so
-settle a doubt by returning to the atlas, and add a rule here only with the drift that caused it.
+A change to the identity itself goes to the owner as drawn mockups before it is built. Add a rule
+here only with the drift that caused it.
