@@ -1,10 +1,10 @@
 # wow.cjber.dev
 
-The site for the World of Warcraft: Forever addons by Cillian Berragan, served at https://wow.cjber.dev, with free web tools at https://wow.cjber.dev/tools/: a route planner, a profession calculator and gathering maps.
+The site for the World of Warcraft: Forever addons by Cillian Berragan, served at https://wow.cjber.dev, and Peon, free web tools for the game at https://peon.gg: a route planner, a profession calculator and gathering maps.
 
-Cloudflare Pages (project `wow-cjber-dev`) deploys `site/` from `main` as is: static HTML, CSS and images, with no build step. Pages Functions in `functions/` add the live download counts.
+Cloudflare Pages (project `wow-cjber-dev`) deploys `site/` from `main` as is: static HTML, CSS and images, with no build step. Pages Functions in `functions/` add the live download counts. A second project, `peon`, deploys `peon/` the same way, without functions.
 
-The tools read committed data in `site/tools/data/`, generated from the addons by `scripts/tools-data/`. Its sources and licence are in [its README](site/tools/data/README.md).
+The tools read committed data in `peon/data/`, generated from the addons by `scripts/tools-data/`. Its sources and licence are in [its README](peon/data/README.md).
 
 ![The route planner showing a journey from Thunder Bluff to Light's Hope Chapel](docs/screenshots/route.webp)
 ![The profession calculator planning Engineering from 1 to 300](docs/screenshots/professions.webp)

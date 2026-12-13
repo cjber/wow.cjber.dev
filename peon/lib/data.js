@@ -1,4 +1,4 @@
-// Shared helpers for the planners under /tools/.
+// Shared helpers for the Peon planners.
 
 // Fetches one of the JSON files in ../data/ beside this module, so the same code works under any
 // sub-path the site is mirrored on.

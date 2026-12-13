@@ -14,7 +14,7 @@ import {
   revealNode,
   zoneChoices,
   zonesForNode,
-} from "../site/tools/lib/gathering.js";
+} from "../peon/lib/gathering.js";
 
 const maps = {
   "0": {
@@ -149,7 +149,7 @@ test("colours do not repeat within a zone's node list", () => {
   }
 });
 
-const dataDir = fileURLToPath(new URL("../site/tools/data/", import.meta.url));
+const dataDir = fileURLToPath(new URL("../peon/data/", import.meta.url));
 const dataReady = existsSync(dataDir + "maps.json") && existsSync(dataDir + "gathering.json");
 
 test("real data: zones map, nodes resolve and points stay at their zone", { skip: !dataReady }, () => {

@@ -6,8 +6,8 @@
 scripts/tools-data/map.lua extracts one map's walkable ground, heights, painted roads and zone squares from
 the addon checkout (read only). This file turns those rasters into an antique parchment atlas: hillshade from
 the stored heights, calm blue-grey water, dark relief on steep ground, stippled bare rock where the walking map
-has no ground, thin warm roads and faint dashed zone borders. It writes site/tools/data/map-<map>.webp and
-site/tools/data/maps.json. Pillow writes the WebP when it is installed (numpy is not needed); otherwise the
+has no ground, thin warm roads and faint dashed zone borders. It writes peon/data/map-<map>.webp and
+peon/data/maps.json. Pillow writes the WebP when it is installed (numpy is not needed); otherwise the
 rasters go to ImageMagick from a PPM.
 """
 
@@ -44,7 +44,7 @@ def parse_args(argv=None):
     root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--addon", type=Path, required=True, help="shortest-path-forever checkout to read")
-    parser.add_argument("--out", type=Path, default=root / "site" / "tools" / "data")
+    parser.add_argument("--out", type=Path, default=root / "peon" / "data")
     parser.add_argument("--preview", type=Path, help="directory for a downscaled preview PNG of each map")
     parser.add_argument("--scratch", type=Path, help="directory for the extracted rasters, default the system temp")
     parser.add_argument("--only", default=",".join(str(m) for m in MAPS), help="comma separated map ids")

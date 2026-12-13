@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { createMap, fitView, project, unproject } from "../site/tools/lib/map.js";
+import { createMap, fitView, project, unproject } from "../peon/lib/map.js";
 
 const MAP = {
   name: "Test map",
@@ -95,12 +95,8 @@ test("fitView copes with a zero sized canvas", () => {
   assert.ok(Number.isFinite(view.centerY));
 });
 
-test("maps.json agrees with the projection contract", (t) => {
-  const file = fileURLToPath(new URL("../site/tools/data/maps.json", import.meta.url));
-  if (!existsSync(file)) {
-    t.skip("site/tools/data/maps.json has not landed yet");
-    return;
-  }
+test("maps.json agrees with the projection contract", () => {
+  const file = fileURLToPath(new URL("../peon/data/maps.json", import.meta.url));
   const maps = JSON.parse(readFileSync(file, "utf8"));
   const ids = Object.keys(maps);
   assert.ok(ids.length > 0, "maps.json lists at least one map");

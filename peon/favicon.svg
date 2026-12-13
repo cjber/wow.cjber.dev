@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Peon</title>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbe7a1"/>
+      <stop offset="0.45" stop-color="#d9a441"/>
+      <stop offset="1" stop-color="#7a4f14"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#gold)"/>
+  <rect x="6" y="6" width="52" height="52" rx="10" fill="#1d130b"/>
+  <path d="M17 50 41 22" stroke="#a8682c" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M18 17C30 12 47 17 51 42 45 33 40 28 35 25 30 21 25 18 18 17Z" fill="url(#gold)" stroke="#5a360c" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

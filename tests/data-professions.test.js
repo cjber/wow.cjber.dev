@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const dataDir = fileURLToPath(new URL("../site/tools/data/", import.meta.url));
+const dataDir = fileURLToPath(new URL("../peon/data/", import.meta.url));
 const index = JSON.parse(readFileSync(dataDir + "professions.json", "utf8"));
 const files = readdirSync(dataDir)
   .filter((name) => /^profession-.+\.json$/.test(name))

@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const data = JSON.parse(readFileSync(new URL("../site/tools/data/travel.json", import.meta.url), "utf8"));
+const data = JSON.parse(readFileSync(new URL("../peon/data/travel.json", import.meta.url), "utf8"));
 const places = new Map(data.places.map((place, index) => [place.id, { ...place, index }]));
 
 function ride(from, to) {

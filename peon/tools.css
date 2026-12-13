@@ -1,4 +1,4 @@
-/* Design system for the planners under /tools/. Palette, type and colour schemes match the addon site. */
+/* Design system for the Peon planners. Palette, type and colour schemes match the addon site. */
 
 :root {
   color-scheme: dark;
@@ -184,6 +184,9 @@ main {
 }
 
 .site-head .site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   margin: 0;
   padding-inline: 4px;
   color: var(--ink);

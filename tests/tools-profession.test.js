@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import test from "node:test";
 
-import { parseCopper, planProfession, skillRange } from "../site/tools/lib/profession.js";
+import { parseCopper, planProfession, skillRange } from "../peon/lib/profession.js";
 
 const KNOWN = { kind: "known", fee: null, skill: null };
 
@@ -249,7 +249,7 @@ test("an unknown fee counts only when its source is ticked", () => {
 });
 
 test("First Aid from 1 to 300 uses bandages and costs more than a shorter plan", (t) => {
-  const indexUrl = new URL("../site/tools/data/professions.json", import.meta.url);
+  const indexUrl = new URL("../peon/data/professions.json", import.meta.url);
   if (!existsSync(indexUrl)) {
     t.skip("profession data has not been generated yet");
     return;
@@ -260,7 +260,7 @@ test("First Aid from 1 to 300 uses bandages and costs more than a shorter plan",
     t.skip("First Aid is not in the profession data");
     return;
   }
-  const fileUrl = new URL(`../site/tools/data/profession-${firstAid.slug}.json`, import.meta.url);
+  const fileUrl = new URL(`../peon/data/profession-${firstAid.slug}.json`, import.meta.url);
   const data = JSON.parse(readFileSync(fileUrl, "utf8"));
 
   const short = planProfession(data, firstAid.ranks, { from: 1, to: 150 });
@@ -573,13 +573,13 @@ test("parseCopper accepts one whole price and nothing else", () => {
 });
 
 test("no planned step or intermediate uses an hour or longer cooldown", () => {
-  const indexUrl = new URL("../site/tools/data/professions.json", import.meta.url);
+  const indexUrl = new URL("../peon/data/professions.json", import.meta.url);
   if (!existsSync(indexUrl)) {
     return;
   }
   const index = JSON.parse(readFileSync(indexUrl, "utf8"));
   for (const entry of index.professions) {
-    const fileUrl = new URL(`../site/tools/data/profession-${entry.slug}.json`, import.meta.url);
+    const fileUrl = new URL(`../peon/data/profession-${entry.slug}.json`, import.meta.url);
     const data = JSON.parse(readFileSync(fileUrl, "utf8"));
     const plan = planProfession(data, entry.ranks, { from: 1, to: 300 });
     for (const step of plan.steps) {

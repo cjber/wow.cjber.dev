@@ -4,12 +4,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { planRoute, visiblePlaces } from "../site/tools/lib/route.js";
+import { planRoute, visiblePlaces } from "../peon/lib/route.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const travelFile = path.join(here, "..", "site", "tools", "data", "travel.json");
-const pageHtml = path.join(here, "..", "site", "tools", "route", "index.html");
-const pageScript = path.join(here, "..", "site", "tools", "route", "route.js");
+const travelFile = path.join(here, "..", "peon", "data", "travel.json");
+const pageHtml = path.join(here, "..", "peon", "route", "index.html");
+const pageScript = path.join(here, "..", "peon", "route", "route.js");
 
 function place(id, extra = {}) {
   return {
@@ -310,7 +310,6 @@ test("a ride must start and end at flight masters", () => {
 });
 
 function readTravel() {
-  if (!fs.existsSync(travelFile)) return null;
   return JSON.parse(fs.readFileSync(travelFile, "utf8"));
 }
 
@@ -322,9 +321,8 @@ function findPlace(travel, pattern, kind) {
   return found[0];
 }
 
-test("Stormwind to Sentinel Hill is one 81 second flight", (t) => {
+test("Stormwind to Sentinel Hill is one 81 second flight", () => {
   const travel = readTravel();
-  if (!travel) return t.skip("site/tools/data/travel.json is not present yet");
 
   const from = findPlace(travel, /^Stormwind/, "flight");
   const to = findPlace(travel, /^Sentinel Hill/, "flight");
@@ -340,9 +338,8 @@ test("Stormwind to Sentinel Hill is one 81 second flight", (t) => {
   assert.equal(result.legs[0].wait, 3);
 });
 
-test("Orgrimmar to Undercity uses the zeppelin as Horde", (t) => {
+test("Orgrimmar to Undercity uses the zeppelin as Horde", () => {
   const travel = readTravel();
-  if (!travel) return t.skip("site/tools/data/travel.json is not present yet");
 
   const from = findPlace(travel, /^Orgrimmar/);
   const to = findPlace(travel, /^Undercity/);
@@ -355,9 +352,8 @@ test("Orgrimmar to Undercity uses the zeppelin as Horde", (t) => {
   );
 });
 
-test("Alliance routes never take a Horde flight", (t) => {
+test("Alliance routes never take a Horde flight", () => {
   const travel = readTravel();
-  if (!travel) return t.skip("site/tools/data/travel.json is not present yet");
 
   const rideFactions = new Map(
     travel.rides.map((ride) => [`${ride.from}>${ride.to}|${ride.mode}`, ride.faction]),
@@ -402,7 +398,7 @@ test("the route page matches the tools chrome and the readable place fields", ()
   const html = fs.readFileSync(pageHtml, "utf8");
   const script = fs.readFileSync(pageScript, "utf8");
 
-  assert.match(html, /<p class="site-brand">WoW: Forever tools<\/p>/);
+  assert.match(html, /<a class="site-brand" href="\.\.\/">.*Peon<\/a>/);
   assert.match(html, /Tools by Cillian Berragan/);
   assert.match(html, /This site is not affiliated with or endorsed by Blizzard Entertainment/);
   assert.doesNotMatch(html, /fan project/);
@@ -413,7 +409,7 @@ test("the route page matches the tools chrome and the readable place fields", ()
   assert.match(script, /About every \$\{formatTime\(leg\.period\)\}; /);
 });
 
-test("the route page offers three worked examples", (t) => {
+test("the route page offers three worked examples", () => {
   const script = fs.readFileSync(pageScript, "utf8");
   const block = script.match(/const EXAMPLES = \[([\s\S]*?)\n\];/)?.[1];
   assert.ok(block, "the page defines an EXAMPLES list");
@@ -423,7 +419,6 @@ test("the route page offers three worked examples", (t) => {
   assert.match(block, /from: "taxi6", to: "taxi32"/);
 
   const travel = readTravel();
-  if (!travel) return t.skip("site/tools/data/travel.json is not present yet");
   const byId = new Map(travel.places.map((place) => [place.id, place]));
   const examples = [
     { from: "taxi2", to: "taxi4", faction: "Alliance" },
