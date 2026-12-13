@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { createMap, fitView, project, unproject } from "../site/tools/lib/map.js";
+import { createMap, fitView, project, unproject } from "../peon/lib/map.js";
 
 const MAP = {
   name: "Test map",
@@ -95,12 +95,8 @@ test("fitView copes with a zero sized canvas", () => {
   assert.ok(Number.isFinite(view.centerY));
 });
 
-test("maps.json agrees with the projection contract", (t) => {
-  const file = fileURLToPath(new URL("../site/tools/data/maps.json", import.meta.url));
-  if (!existsSync(file)) {
-    t.skip("site/tools/data/maps.json has not landed yet");
-    return;
-  }
+test("maps.json agrees with the projection contract", () => {
+  const file = fileURLToPath(new URL("../peon/data/maps.json", import.meta.url));
   const maps = JSON.parse(readFileSync(file, "utf8"));
   const ids = Object.keys(maps);
   assert.ok(ids.length > 0, "maps.json lists at least one map");
@@ -193,7 +189,7 @@ function makeCanvas({ width = 800, height = 600 } = {}) {
   const context = makeContext();
   const document = {
     activeElement: null,
-    fonts: { ready: new Promise(() => {}) },
+    fonts: { load: () => new Promise(() => {}) },
   };
   const canvas = {
     ownerDocument: document,
@@ -269,7 +265,7 @@ test("createMap draws at device pixel ratio and survives interaction", () => {
   assert.equal(canvas.width, 1600);
   assert.equal(canvas.height, 1200);
   assert.equal(canvas.tabIndex, 0);
-  assert.equal(canvas.style.touchAction, "none");
+  assert.equal(canvas.style.touchAction, "pan-y");
 
   map.show(0);
   assert.match(canvas.getAttribute("aria-label"), /Test map/);
@@ -397,12 +393,17 @@ test("flight paths follow their recorded points without arc kinks", () => {
   map.show(0);
   map.fit({ minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 });
   map.setMarkers([]);
-  const before = canvas.context.calls.length;
-  map.setPaths([{ map: 0, mode: "flight", points: [0, 0, 300, 400, 700, 900] }]);
-  const calls = canvas.context.calls.slice(before);
+  const drawn = (paths) => {
+    const before = canvas.context.calls.length;
+    map.setPaths(paths);
+    return canvas.context.calls.slice(before);
+  };
+  const lines = (calls) => calls.filter((call) => call.name === "lineTo").length;
+  const bare = drawn([]);
+  const calls = drawn([{ map: 0, mode: "flight", points: [0, 0, 300, 400, 700, 900] }]);
   assert.equal(calls.filter((call) => call.name === "quadraticCurveTo").length, 0,
     "a flight has no bowed segments");
-  assert.equal(calls.filter((call) => call.name === "lineTo").length, 4,
+  assert.equal(lines(calls) - lines(bare), 4,
     "the two segments are stroked as straight, joined lines");
 });
 

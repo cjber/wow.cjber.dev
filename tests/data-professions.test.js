@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const dataDir = fileURLToPath(new URL("../site/tools/data/", import.meta.url));
+const dataDir = fileURLToPath(new URL("../peon/data/", import.meta.url));
 const index = JSON.parse(readFileSync(dataDir + "professions.json", "utf8"));
 const files = readdirSync(dataDir)
   .filter((name) => /^profession-.+\.json$/.test(name))
@@ -134,6 +134,11 @@ test("every reagent and output has a named item, and no item entry goes unused",
       for (const price of ["vendor", "sell"]) {
         assert.ok(item[price] === null || isInteger(item[price]), slug + " item " + itemID + " " + price);
       }
+      assert.ok(item.quality === null || isInteger(item.quality), slug + " item " + itemID + " quality");
+      assert.ok(
+        item.class === null || (item.class.length === 2 && item.class.every(isInteger)),
+        slug + " item " + itemID + " class",
+      );
     }
     assert.deepEqual(
       Object.keys(data.items).sort((a, b) => Number(a) - Number(b)),

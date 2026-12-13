@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const read = (name) => JSON.parse(readFileSync(new URL("../site/tools/data/" + name, import.meta.url), "utf8"));
+const read = (name) => JSON.parse(readFileSync(new URL("../peon/data/" + name, import.meta.url), "utf8"));
 const gathering = read("gathering.json");
 const maps = read("maps.json");
 

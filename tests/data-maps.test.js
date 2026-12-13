@@ -6,7 +6,7 @@ import { readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const data = fileURLToPath(new URL("../site/tools/data/", import.meta.url));
+const data = fileURLToPath(new URL("../peon/data/", import.meta.url));
 const maps = JSON.parse(readFileSync(path.join(data, "maps.json"), "utf8"));
 const travel = JSON.parse(readFileSync(path.join(data, "travel.json"), "utf8"));
 const places = new Map(travel.places.map((place) => [place.id, place]));
