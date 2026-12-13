@@ -1,7 +1,6 @@
 // Shared helpers for the Peon planners.
 
-// Fetches one of the JSON files in ../data/ beside this module, so the same code works under any
-// sub-path the site is mirrored on.
+// Fetches one of the JSON files in ../data/, resolved from this module so every page can call it.
 export async function loadData(name) {
   const url = new URL("../data/" + name, import.meta.url);
   const response = await fetch(url);

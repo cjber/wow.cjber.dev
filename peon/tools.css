@@ -240,15 +240,6 @@ main {
 
 /* Page head */
 
-.eyebrow {
-  margin: 0 0 10px;
-  color: var(--gold);
-  font-size: 0.76rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
 .tool-head {
   padding: clamp(18px, 3vw, 28px) 0 clamp(14px, 2.5vw, 20px);
   margin-bottom: clamp(16px, 2.5vw, 22px);
@@ -261,7 +252,7 @@ main {
   letter-spacing: 0.01em;
 }
 
-.tool-head p:not(.eyebrow) {
+.tool-head p {
   max-width: 68ch;
   margin-top: 10px;
   color: var(--muted);
