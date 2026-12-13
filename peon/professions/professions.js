@@ -142,6 +142,8 @@ async function refresh() {
   readControls();
   writeQuery();
   const entry = professions.find((profession) => profession.slug === state.slug);
+  elements.title.textContent = `${entry.name}, ${state.from} to ${state.to}`;
+  elements.titleSlot.replaceChildren(slot(PROFESSION_GLYPHS[entry.slug], "large"));
 
   const token = ++loadToken;
   elements.result.setAttribute("aria-busy", "true");
@@ -163,8 +165,6 @@ async function refresh() {
     sources,
   });
   elements.result.removeAttribute("aria-busy");
-  elements.title.textContent = `${entry.name}, ${state.from} to ${state.to}`;
-  elements.titleSlot.replaceChildren(slot(PROFESSION_GLYPHS[entry.slug], "large"));
   render(plan, entry, data);
 }
 
@@ -568,6 +568,7 @@ async function copyShopping() {
 }
 
 function renderError(message) {
+  document.getElementById("total")?.remove();
   elements.result.removeAttribute("aria-busy");
   elements.result.replaceChildren(el("p", { class: "error", text: message }));
   elements.status.textContent = message;

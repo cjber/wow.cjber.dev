@@ -18,7 +18,7 @@ const LEVEL = "#ddd3bb";
 const SEA = "#7fd0f5";
 const TRACK = "#ffb27a";
 
-export const PATH_STYLES = {
+const PATH_STYLES = {
   walk: { color: "#ffffff", width: 4, dash: [0.1, 8] },
   flight: { color: GOLD, width: 4, dash: null },
   boat: { color: SEA, width: 4, dash: [12, 8] },

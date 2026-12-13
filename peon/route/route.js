@@ -229,7 +229,7 @@ function useExample(example) {
   syncControls();
   buildLabels();
   syncInputs();
-  render();
+  showPlan();
 }
 
 function boundsOf(points) {
@@ -384,13 +384,28 @@ function renderMap(result, fromPlace, toPlace) {
   show(activeMap);
 }
 
+// Shows the plan the player asked for. A phone then puts the answer in place of the form, which otherwise
+// stays open while its controls are being changed.
+function showPlan() {
+  render();
+  tool.classList.toggle("is-planned", document.getElementById("change") !== null);
+}
+
+function submitPlan() {
+  commitInputs();
+  showPlan();
+  const change = document.getElementById("change");
+  // The control just used is hidden with the form on a phone.
+  if (change?.offsetParent) change.focus();
+  summary.scrollIntoView({ block: "nearest" });
+}
+
 function render() {
   writeQuery();
   summary.replaceChildren();
   steps.replaceChildren();
   mapSwitch.replaceChildren();
   mapSwitch.className = "map-bar";
-  tool.classList.remove("is-planned");
 
   if (!state.from || !state.to) {
     showPlaceMap([state.from, state.to].filter(Boolean).map((id) => placesById.get(id)));
@@ -461,7 +476,6 @@ function render() {
         el("small", { text: result.legs.length === 1 ? " 1 step" : ` ${result.legs.length} steps` }),
       ),
     );
-    tool.classList.add("is-planned");
     if (notes.length > 0) summary.append(el("p", { class: "dim", text: notes.join(" ") }));
   }
 
@@ -471,10 +485,7 @@ function render() {
 
 planButton.addEventListener("click", () => {
   if (!ready) return;
-  commitInputs();
-  render();
-  // On a phone the answer is out of view.
-  summary.scrollIntoView({ block: "nearest" });
+  submitPlan();
 });
 
 swapButton.addEventListener("click", () => {
@@ -519,13 +530,15 @@ druidInput.addEventListener("change", () => {
 });
 
 fromInput.addEventListener("change", () => {
-  if (!ready) return;
+  // Enter has already planned a place that is committed again as the field loses focus.
+  if (!ready || (state.from && state.from === placeFromInput(fromInput))) return;
   state.from = placeFromInput(fromInput);
   render();
 });
 
 toInput.addEventListener("change", () => {
-  if (!ready) return;
+  // Enter has already planned a place that is committed again as the field loses focus.
+  if (!ready || (state.to && state.to === placeFromInput(toInput))) return;
   state.to = placeFromInput(toInput);
   render();
 });
@@ -534,8 +547,7 @@ for (const input of [fromInput, toInput]) {
   input.addEventListener("keydown", (event) => {
     if (!ready || event.key !== "Enter") return;
     event.preventDefault();
-    commitInputs();
-    render();
+    submitPlan();
   });
 }
 
@@ -545,5 +557,5 @@ if (ready) {
   buildLabels();
   removeHiddenEnds();
   syncInputs();
-  render();
+  showPlan();
 }

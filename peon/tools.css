@@ -32,7 +32,6 @@
   --skill-orange: #ff8a3d;
   --skill-yellow: #ffe04a;
   --skill-green: #54cf54;
-  --skill-grey: #8d8d8d;
   --uncommon: #4fd75a;
   --rare: #5aa2ff;
   --epic: #bd84ff;
@@ -213,7 +212,7 @@ button, select, label:has(input) { cursor: pointer; }
 /* Controls */
 
 .field { display: grid; gap: 4px; align-content: start; }
-.field > label, .field > legend, .field > .label { padding: 0; color: var(--dim); font-size: 15px; }
+.field > label, .field > legend { padding: 0; color: var(--dim); font-size: 15px; }
 .field > legend { margin-bottom: 4px; }
 .field-row { display: flex; flex-wrap: wrap; gap: 11px; }
 
@@ -285,6 +284,7 @@ select { padding-right: 4px; }
 .actions .button { flex: 1; }
 
 .error { color: var(--warn); }
+td .error { display: block; white-space: normal; }
 .dim { color: var(--dim); }
 
 /* Panels and tables */
@@ -393,6 +393,7 @@ th:last-child, td:last-child { padding-right: 16px; }
 
 .hero { position: relative; display: grid; align-items: center; min-height: 480px; padding: 28px; background: var(--sea); overflow: hidden; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero canvas:focus-visible { outline-offset: -3px; }
 .hero-box {
   position: relative;
   display: grid;
@@ -457,7 +458,6 @@ th:last-child, td:last-child { padding-right: 16px; }
 .is-orange { background-color: var(--skill-orange); }
 .is-yellow { background-color: var(--skill-yellow); }
 .is-green { background-color: var(--skill-green); }
-.is-grey { background-color: var(--skill-grey); }
 .skill-ends { display: flex; justify-content: space-between; margin: 3px 0 16px; color: var(--dim); font-size: 15px; }
 .legend { display: flex; flex-wrap: wrap; gap: 3px 16px; }
 .legend li { display: flex; align-items: center; gap: 6px; }
@@ -474,7 +474,7 @@ th:last-child, td:last-child { padding-right: 16px; }
 .tip {
   position: absolute;
   left: 0;
-  top: calc(100% + 6px);
+  bottom: calc(100% + 6px);
   z-index: 3;
   opacity: 0;
   pointer-events: none;

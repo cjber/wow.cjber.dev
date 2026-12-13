@@ -64,8 +64,9 @@ let shownZone = null;
 let nodesById = null;
 
 // The committed data gives every zone a level range or none at all, never one end.
+// Only the capital cities have no level range.
 function levelText(low, high) {
-  return low === null ? "levels unknown" : `level ${low} to ${high}`;
+  return low === null ? "city" : `level ${low} to ${high}`;
 }
 
 function isTicked(nodeId) {

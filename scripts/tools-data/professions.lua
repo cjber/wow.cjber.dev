@@ -163,7 +163,8 @@ for line in io.lines(classArg) do
 	end
 end
 
-local abilityColumns = columns(abilityFile)local spellColumn = assert(abilityColumns.Spell, "SkillLineAbility has no Spell column")
+local abilityColumns = columns(abilityFile)
+local spellColumn = assert(abilityColumns.Spell, "SkillLineAbility has no Spell column")
 local lineColumn = assert(abilityColumns.SkillLine, "SkillLineAbility has no SkillLine column")
 local acquireColumn = assert(abilityColumns.AcquireMethod, "SkillLineAbility has no AcquireMethod column")
 local pointsColumn = assert(abilityColumns.NumSkillUps, "SkillLineAbility has no NumSkillUps column")
