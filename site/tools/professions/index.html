@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profession calculator: skills, training and shopping</title>
+<meta name="description" content="Plan a profession from one skill level to another: the recipes for each point, the crafts they are expected to take, the training and rank fees, and a shopping list with your own prices.">
+<link rel="canonical" href="https://wow.cjber.dev/tools/professions/">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#14100b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6efe2" media="(prefers-color-scheme: light)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Profession calculator: skills, training and shopping">
+<meta property="og:description" content="Work out what a profession costs from one skill level to another, with the recipes, expected crafts, training fees and a shopping list you can price yourself.">
+<meta property="og:url" content="https://wow.cjber.dev/tools/professions/">
+<meta property="og:image" content="https://wow.cjber.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The seven addon icons on a dark warm background, under the title Addons by Cillian Berragan">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../tools.css">
+<style>
+  .result-section {
+    display: grid;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .result-section > h2 {
+    font-size: 1.05rem;
+  }
+
+  .step-title {
+    color: var(--ink);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .step-meta {
+    color: var(--faint);
+    font-size: 0.86rem;
+  }
+
+  .step-spacer {
+    flex: 1 1 auto;
+  }
+
+  .step-cost {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .stat span.stat-note {
+    color: var(--faint);
+    font-size: 0.78rem;
+    letter-spacing: 0;
+    line-height: 1.35;
+    text-transform: none;
+  }
+
+  .price-cell {
+    display: grid;
+    gap: 3px;
+    min-width: 9rem;
+  }
+
+  .data-table th[scope="row"] {
+    min-width: 7.5rem;
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+
+  .price-cell input {
+    min-height: 40px;
+    padding: 6px 9px;
+  }
+
+  .price-source {
+    color: var(--faint);
+    font-size: 0.78rem;
+  }
+
+  .price-source.is-error {
+    color: var(--danger);
+  }
+
+  .copy-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#planner">Skip to the planner</a>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="site-brand" href="../../">WoW: Forever tools</a>
+    <nav aria-label="Tools">
+      <ul>
+        <li><a href="../">All tools</a></li>
+        <li><a href="../route/">Route planner</a></li>
+        <li><a href="./" aria-current="page">Professions</a></li>
+        <li><a href="../gathering/">Gathering maps</a></li>
+        <li><a href="https://binds.cjber.dev">Keybinds</a></li>
+        <li><a href="../../">Addons</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="planner">
+  <div class="tool-head">
+    <h1>Profession calculator</h1>
+    <p>Work out what it costs to take a profession from one skill level to another. The plan picks the cheapest recipes you can use, shows how many crafts each point is expected to take, adds the training and rank fees, and builds a shopping list you can price yourself.</p>
+  </div>
+
+  <div class="tool">
+    <div class="controls">
+      <form class="panel" id="controls">
+        <h2>Your plan</h2>
+
+        <div class="field">
+          <label for="profession">Profession</label>
+          <select id="profession"></select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="from">Current skill</label>
+            <input type="number" id="from" name="from" min="1" max="299" step="1" inputmode="numeric" value="1">
+          </div>
+          <div class="field">
+            <label for="to">Target skill</label>
+            <input type="number" id="to" name="to" min="2" max="300" step="1" inputmode="numeric" value="300">
+          </div>
+        </div>
+
+        <fieldset class="field">
+          <legend>Recipe sources you can use</legend>
+          <div class="field-check">
+            <input type="checkbox" id="src-trainer" name="source" value="trainer" checked>
+            <label for="src-trainer">Trainer</label>
+          </div>
+          <div class="field-check">
+            <input type="checkbox" id="src-vendor" name="source" value="vendor" checked>
+            <label for="src-vendor">Vendor</label>
+          </div>
+          <div class="field-check">
+            <input type="checkbox" id="src-drop" name="source" value="drop">
+            <label for="src-drop">Drop</label>
+          </div>
+          <div class="field-check">
+            <input type="checkbox" id="src-quest" name="source" value="quest">
+            <label for="src-quest">Quest</label>
+          </div>
+          <div class="field-check">
+            <input type="checkbox" id="src-known" name="source" value="known" checked>
+            <label for="src-known">Already known</label>
+          </div>
+          <div class="field-check">
+            <input type="checkbox" id="src-unknown" name="source" value="unknown">
+            <label for="src-unknown">Source unknown</label>
+          </div>
+        </fieldset>
+
+        <div class="field-check">
+          <input type="checkbox" id="sell">
+          <label for="sell">Vendor what you craft</label>
+        </div>
+
+        <p class="hint">Recipes from a source you leave out are not planned. Vendor prices fill in a reagent's cost when you have not set your own. Prices you set are kept in this browser.</p>
+      </form>
+    </div>
+
+    <div class="result">
+      <div id="result" aria-live="polite" aria-atomic="false">
+        <p class="notice">Loading the profession data...</p>
+      </div>
+
+      <div class="sources">
+        <h2>About the numbers</h2>
+        <p>Recipe data comes from <a href="https://github.com/cjber/skillup-forever">SkillUp Forever</a>. A skill up is certain below the yellow and falls to nothing at the grey.</p>
+        <p>Recipes on an hour or longer cooldown are left out. A reagent the profession makes costs the cheaper of buying it and making it.</p>
+        <p>Making an intermediate adds no skill points. Anything already made is used before more is bought.</p>
+        <p>A vendor sell value is marked as such, not as a market price. Items with no price are left out of the total, which counts them beside the figure.</p>
+        <p>A plan is a guide: prices, drops and luck move the real cost.</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <p>Tools by Cillian Berragan. <a href="https://ko-fi.com/cjber">Support on Ko-fi</a>, <a href="https://discord.gg/FpHugGxRJY">join the Discord</a>, or <a href="https://github.com/cjber/wow.cjber.dev">read the source on GitHub</a>.</p>
+  <p>World of Warcraft is a trademark of Blizzard Entertainment, Inc. This site is not affiliated with or endorsed by Blizzard Entertainment.</p>
+</footer>
+
+<script type="module" src="professions.js"></script>
+</body>
+</html>
