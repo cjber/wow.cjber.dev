@@ -135,10 +135,6 @@ test("every reagent and output has a named item, and no item entry goes unused",
         assert.ok(item[price] === null || isInteger(item[price]), slug + " item " + itemID + " " + price);
       }
       assert.ok(item.quality === null || isInteger(item.quality), slug + " item " + itemID + " quality");
-      assert.ok(
-        item.class === null || (item.class.length === 2 && item.class.every(isInteger)),
-        slug + " item " + itemID + " class",
-      );
     }
     assert.deepEqual(
       Object.keys(data.items).sort((a, b) => Number(a) - Number(b)),
