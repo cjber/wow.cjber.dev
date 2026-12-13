@@ -74,14 +74,16 @@
       </div>
     </form>
 
-    <div id="result" aria-live="polite" aria-atomic="false">
+    <p class="visually-hidden" id="status" role="status"></p>
+
+    <div id="result">
       <p>Loading the recipes.</p>
     </div>
   </div>
 
   <section class="notes" aria-labelledby="notes-title">
     <h2 id="notes-title">How the cost is worked out</h2>
-    <p>The plan takes the cheapest recipe it can price for each skill point. A skill up is certain while a recipe is orange, then grows less likely until it turns grey, so each number of crafts is an average, rounded up. The squares beside a recipe are the colours it passes through. Prices, drops and luck move the real cost.</p>
+    <p>The plan takes the cheapest recipe it can price for each skill point. A skill up is certain while a recipe is orange, then grows less likely until it turns grey, so each number of crafts is an average, rounded up. Prices, drops and luck move the real cost.</p>
     <p>A material the profession can make costs the cheaper of buying it and making it. Making it adds no skill points, and anything already made is used before more is bought.</p>
     <p>Your own price always comes first, then the vendor price. Where a vendor only buys an item, the list shows what the vendor pays and marks it as such. Items with no price are left out of the total.</p>
     <p>Recipes on a cooldown of an hour or longer are left out, and so are enchanting rods.</p>

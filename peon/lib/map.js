@@ -131,8 +131,10 @@ export function createMap(canvas, maps, { onSelect } = {}) {
 
   canvas.tabIndex = 0;
   canvas.style.display = "block";
-  canvas.style.touchAction = "none";
+  // One finger scrolls the page past the map; two move and zoom it.
+  canvas.style.touchAction = "pan-y";
   canvas.style.cursor = "grab";
+  canvas.setAttribute("role", "application");
   canvas.setAttribute("aria-label", "Map. Choose a map to begin.");
 
   function imageFor(id) {

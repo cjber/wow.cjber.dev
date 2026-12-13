@@ -28,6 +28,7 @@ const elements = {
   sell: document.getElementById("sell"),
   sources: [...document.querySelectorAll('input[name="source"]')],
   result: document.getElementById("result"),
+  status: document.getElementById("status"),
 };
 
 const state = {
@@ -186,7 +187,6 @@ function render(plan, entry, data) {
   const points = plan.steps.reduce((sum, step) => sum + (step.to - step.from), 0);
   const crafts = plan.steps.reduce((sum, step) => sum + step.crafts, 0);
   const unknownFees = plan.training.some((item) => item.fee === null);
-  const unpricedCount = plan.unpriced.length;
 
   const notes = [];
   const vendorValued = plan.shopping.filter((row) => row.source === "vendor-value").length;
@@ -217,11 +217,11 @@ function render(plan, entry, data) {
       "section",
       { "aria-label": "Total cost" },
       el("p", { class: "answer", text: formatMoney(plan.total) }),
+      ...notes.map((text) => el("p", { class: "answer-note", text })),
       el("p", {
         class: "answer-note",
-        text: `For ${points} skill ${points === 1 ? "point" : "points"} and about ${formatCrafts(crafts)}, training included.`,
+        text: `The total covers ${points} skill ${points === 1 ? "point" : "points"} and about ${formatCrafts(crafts)}, training included.`,
       }),
-      ...notes.map((text) => el("p", { class: "answer-note", text })),
     ),
   );
 
@@ -259,10 +259,8 @@ function render(plan, entry, data) {
         { scope: "row" },
         el(
           "span",
-          { class: "difficulty-run" },
-          group.colours.map((colour) =>
-            el("span", { class: "difficulty is-" + colour, role: "img", "aria-label": colour, title: COLOUR_LABELS[colour] }),
-          ),
+          { class: "difficulty-run", role: "img", "aria-label": group.colours.join(", then ") },
+          group.colours.map((colour) => el("span", { class: "difficulty is-" + colour, title: COLOUR_LABELS[colour] })),
         ),
         group.recipe.name,
       ),
@@ -270,7 +268,7 @@ function render(plan, entry, data) {
       el("td", { class: "num is-nowrap", text: formatMoney(group.cost) }),
     ]);
     children.push(
-      section("steps", "What to craft", table([["Skill"], ["Recipe"], ["Crafts", "num"], ["Cost", "num"]], rows)),
+      section("steps", "What to craft", el("p", { text: "The squares are the colours a recipe passes through as you craft it." }), table([["Skill"], ["Recipe"], ["Crafts", "num"], ["Cost", "num"]], rows)),
     );
   }
 
@@ -357,6 +355,7 @@ function render(plan, entry, data) {
   }
 
   elements.result.replaceChildren(...children);
+  elements.status.textContent = "Total cost " + formatMoney(plan.total);
   if (focusItem && priceInputs.has(focusItem)) priceInputs.get(focusItem).focus();
 }
 
@@ -453,6 +452,7 @@ async function copyShopping() {
 function renderError(message) {
   elements.result.removeAttribute("aria-busy");
   elements.result.replaceChildren(el("p", { class: "error", text: message }));
+  elements.status.textContent = message;
 }
 
 function loadPrices() {

@@ -463,6 +463,8 @@ planButton.addEventListener("click", () => {
   if (!ready) return;
   commitInputs();
   render();
+  // On a phone the answer is below the button.
+  summary.scrollIntoView({ block: "nearest" });
 });
 
 swapButton.addEventListener("click", () => {

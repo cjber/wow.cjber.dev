@@ -265,7 +265,7 @@ test("createMap draws at device pixel ratio and survives interaction", () => {
   assert.equal(canvas.width, 1600);
   assert.equal(canvas.height, 1200);
   assert.equal(canvas.tabIndex, 0);
-  assert.equal(canvas.style.touchAction, "none");
+  assert.equal(canvas.style.touchAction, "pan-y");
 
   map.show(0);
   assert.match(canvas.getAttribute("aria-label"), /Test map/);

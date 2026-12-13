@@ -108,12 +108,13 @@ function renderLegend(entries, colours) {
     swatch.style.setProperty("--swatch", colours.get(id));
     if (nodeShape(entry.node) === "diamond") swatch.classList.add("is-diamond");
 
+    const locked = entry.node.skill > playerSkill(kind);
     const meta = el("span", {
       class: "node-meta",
-      text: `skill ${entry.node.skill}, ${formatCount(entry.count)} ${entry.count === 1 ? "point" : "points"}`,
+      text: `${locked ? "needs skill" : "skill"} ${entry.node.skill}, ${formatCount(entry.count)} ${entry.count === 1 ? "point" : "points"}`,
     });
     const label = el("label", { class: "node-row", dataset: { nodeRow: id } });
-    if (entry.node.skill > playerSkill(kind)) label.classList.add("is-locked");
+    if (locked) label.classList.add("is-locked");
     label.append(checkbox, swatch, el("span", { class: "node-name", text: entry.node.name }), el("span", { class: "visually-hidden", text: `, ${kind}, ` }), meta);
     elements.legend.append(el("li", null, label));
   }
