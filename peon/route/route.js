@@ -449,10 +449,11 @@ function render() {
     if (parts.length > 0) notes.push(`Includes ${parts.join(" and ")}.`);
     if (result.estimated) notes.push("At least one leg's time is estimated.");
     summary.append(
-      el("h2", { class: "visually-hidden", text: "Your route" }),
+      // The inputs clip long names, so the heading gives both in full.
+      el("h2", { text: `${fromPlace.name} to ${toPlace.name}` }),
       el("p", { class: "answer", text: formatTime(result.seconds) }),
-      el("p", { class: "answer-note", text: notes.join(" ") }),
     );
+    if (notes.length > 0) summary.append(el("p", { class: "answer-note", text: notes.join(" ") }));
   }
 
   renderSteps(result);

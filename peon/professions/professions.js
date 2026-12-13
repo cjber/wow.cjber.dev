@@ -13,6 +13,7 @@ const KIND_LABELS = {
   unknown: "Unknown source",
   rank: "Trainer",
 };
+const NO_RECIPE = "No planned point has a recipe you can use. Try another profession, a wider skill range, or more recipe sources.";
 const COLOUR_LABELS = { orange: "Orange", yellow: "Yellow", green: "Green" };
 const PRICE_SOURCES = {
   yours: "your price",
@@ -128,7 +129,6 @@ async function refresh() {
   readControls();
   writeQuery();
   const entry = professions.find((profession) => profession.slug === state.slug);
-  state.slug = entry.slug;
 
   const token = ++loadToken;
   elements.result.setAttribute("aria-busy", "true");
@@ -163,6 +163,7 @@ async function loadProfession(slug) {
 function render(plan, entry, data) {
   const children = [];
   const priceInputs = new Map();
+  const focusId = document.activeElement?.id;
   const focusItem = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.item : null;
 
   function priceField(id, name, noteText, unit) {
@@ -212,26 +213,22 @@ function render(plan, entry, data) {
   if (unknownFees) notes.push("Some training fees are unknown, so the total leaves them out. The training list marks them.");
   if (state.sell) notes.push("Crafts are valued at what a vendor pays. One that is used again later is charged back at that value.");
 
-  children.push(
-    el(
-      "section",
-      { "aria-label": "Total cost" },
-      el("p", { class: "answer", text: formatMoney(plan.total) }),
-      ...notes.map((text) => el("p", { class: "answer-note", text })),
-      el("p", {
-        class: "answer-note",
-        text: `The total covers ${points} skill ${points === 1 ? "point" : "points"} and about ${formatCrafts(crafts)}, training included.`,
-      }),
-    ),
-  );
-
   if (plan.steps.length === 0) {
-    children.push(
-      el("p", {
-        text: "No planned point has a recipe you can use. Try another profession, a wider skill range, or more recipe sources.",
-      }),
-    );
+    children.push(el("p", { text: NO_RECIPE }));
   } else {
+    children.push(
+      el(
+        "section",
+        { "aria-label": "Total cost" },
+        el("p", { class: "answer", text: formatMoney(plan.total) }),
+        ...notes.map((text) => el("p", { class: "answer-note", text })),
+        el("p", {
+          class: "answer-note",
+          text: `The total covers ${points} skill ${points === 1 ? "point" : "points"} and about ${formatCrafts(crafts)}, training included.`,
+        }),
+      ),
+    );
+
     const groups = [];
     for (const step of plan.steps) {
       const colour = colourAt(step.recipe.thresholds, step.from);
@@ -334,7 +331,7 @@ function render(plan, entry, data) {
       const name = itemName(data, id);
       return [el("th", { scope: "row", text: name }), el("td", {}, priceField(id, name, "not in this plan", null))];
     });
-    const clear = el("button", { class: "button-quiet", type: "button", text: "Clear my prices" });
+    const clear = el("button", { class: "button-quiet", type: "button", id: "clear-prices", text: "Clear my prices" });
     clear.addEventListener("click", () => {
       for (const id of saved) {
         delete state.prices[id];
@@ -355,8 +352,9 @@ function render(plan, entry, data) {
   }
 
   elements.result.replaceChildren(...children);
-  elements.status.textContent = "Total cost " + formatMoney(plan.total);
+  elements.status.textContent = plan.steps.length === 0 ? NO_RECIPE : "Total cost " + formatMoney(plan.total);
   if (focusItem && priceInputs.has(focusItem)) priceInputs.get(focusItem).focus();
+  else if (focusId) document.getElementById(focusId)?.focus();
 }
 
 function table(columns, rows) {
@@ -437,7 +435,9 @@ async function copyShopping() {
       button.textContent = "Copy shopping list";
     }, 2000);
   } catch {
+    document.getElementById("copy-text")?.remove();
     const area = el("textarea", {
+      id: "copy-text",
       readonly: true,
       rows: "6",
       "aria-label": "Shopping list to copy by hand",
@@ -481,7 +481,7 @@ function savePrice(id, copper) {
 
 // An expected craft count is fractional; a player needs the next whole craft.
 function formatCount(value) {
-  return Math.ceil(value - 1e-9).toLocaleString("en-GB");
+  return Math.max(0, Math.ceil(value - 1e-9)).toLocaleString("en-GB");
 }
 
 function formatCrafts(crafts) {

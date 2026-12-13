@@ -176,7 +176,7 @@ function renderWhere() {
   const rows = zonesForNode(gathering, maps, node.id);
   const points = rows.reduce((total, row) => total + row.count, 0);
   elements.whereResult.replaceChildren(el("p", {
-    text: `${node.name}: ${formatCount(rows.length)} ${rows.length === 1 ? "zone" : "zones"}, ${formatCount(points)} possible spawn points.`,
+    text: `${node.name}: ${formatCount(rows.length)} ${rows.length === 1 ? "zone" : "zones"}, ${formatCount(points)} possible spawn ${points === 1 ? "point" : "points"}.`,
   }));
 
   const list = el("ul", { class: "where-list" });
@@ -212,8 +212,7 @@ function openZone(zoneId, nodeId) {
   state.where = String(nodeId);
   syncControls();
   render();
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  elements.map.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+  elements.map.scrollIntoView({ block: "nearest" });
   elements.map.focus({ preventScroll: true });
 }
 
@@ -301,7 +300,7 @@ async function start() {
   } catch (error) {
     elements.loading.hidden = true;
     elements.error.hidden = false;
-    elements.error.textContent = `Could not load the gathering data. ${error.message}`;
+    elements.error.textContent = `Could not load the gathering data. ${error.message} Reload the page to try again.`;
     return;
   }
 

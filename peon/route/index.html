@@ -84,7 +84,7 @@
 
     <div class="sheet-map">
       <canvas id="route-canvas" aria-describedby="map-hint" aria-label="Map of the planned route">A map of the planned route.</canvas>
-      <div class="map-bar" id="map-switch"></div>
+      <div class="map-bar" id="map-switch" role="group" aria-label="Map to show"></div>
     </div>
 
     <div class="sheet-result" id="steps"></div>
@@ -92,7 +92,7 @@
 
   <section class="notes" aria-labelledby="notes-title">
     <h2 id="notes-title">How the times are worked out</h2>
-    <p>The planner assumes every flight path is already unlocked. Waits are averages: boats, zeppelins, trams and lifts are taken to leave halfway through their timetable. Walking is measured along real paths, though the map draws each walk as a straight line.</p>
+    <p>The planner assumes every flight path is already unlocked. Waits are averages: boats, zeppelins, trams and lifts are taken to leave halfway through their timetable, and boarding a flight or a ride adds 3 seconds. Walking is measured along real paths, though the map draws each walk as a straight line.</p>
     <p>Places belonging to the other faction are left out of the list. Distances are in game yards.</p>
     <p id="map-hint">Drag the map to pan, or use the arrow keys. Plus and minus zoom, and so does the wheel once the map is selected or while you hold Control. On a touch screen, two fingers move and zoom it.</p>
     <p>Flight times, timetables and positions come from the travel data behind <a href="https://github.com/cjber/shortest-path-forever">Shortest Path Forever</a>, under GPL-3.0. <a href="https://github.com/cjber/wow.cjber.dev/blob/main/peon/data/README.md">Sources and licence</a>.</p>

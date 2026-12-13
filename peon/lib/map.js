@@ -6,6 +6,8 @@ const WHEEL_RATE = 0.0015;
 const KEY_PAN = 60;
 const HIT_RADIUS = 12;
 const MARKER_RADIUS = 4.5;
+// A post's ring sits up and to the right of the place it marks.
+const POST = { x: 9, y: -27, radius: 9, reach: 40 };
 const FONT = 'Overpass, "Segoe UI", system-ui, sans-serif';
 // The sea of the map images, so the canvas around an image reads as more of the same sea.
 const GROUND = "#b0bdbd";
@@ -322,11 +324,11 @@ export function createMap(canvas, maps, { onSelect } = {}) {
   function drawPost(point, color) {
     const outline = new Path2D();
     outline.moveTo(point.x, point.y);
-    outline.lineTo(point.x, point.y - 27);
-    outline.arc(point.x + 9, point.y - 27, 9, Math.PI, Math.PI * 3);
+    outline.lineTo(point.x, point.y + POST.y);
+    outline.arc(point.x + POST.x, point.y + POST.y, POST.radius, Math.PI, Math.PI * 3);
     context.fillStyle = PAPER;
     context.beginPath();
-    context.arc(point.x + 9, point.y - 27, 9, 0, Math.PI * 2);
+    context.arc(point.x + POST.x, point.y + POST.y, POST.radius, 0, Math.PI * 2);
     context.fill();
     context.lineJoin = "round";
     context.lineWidth = 8;
@@ -376,7 +378,7 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     for (const marker of markers) {
       if (String(marker.map) !== currentId) continue;
       const point = project(view, marker.x, marker.y, width, height);
-      if (point.x < -16 || point.x > width + 16 || point.y < -16 || point.y > height + 16) continue;
+      if (point.x < -16 || point.x > width + 16 || point.y < -16 || point.y > height + POST.reach) continue;
       const key = `${marker.shape} ${marker.color}`;
       let group = groups.get(key);
       if (!group) {
@@ -391,15 +393,18 @@ export function createMap(canvas, maps, { onSelect } = {}) {
   function drawHover() {
     if (!hover) return;
     const point = project(view, hover.x, hover.y, width, height);
-    if (point.x < -20 || point.x > width + 20 || point.y < -20 || point.y > height + 20) return;
-    context.beginPath();
-    context.arc(point.x, point.y, MARKER_RADIUS + 4.5, 0, Math.PI * 2);
-    context.lineWidth = 5;
-    context.strokeStyle = PAPER;
-    context.stroke();
-    context.lineWidth = 2.5;
-    context.strokeStyle = INK;
-    context.stroke();
+    if (point.x < -20 || point.x > width + 20 || point.y < -20 || point.y > height + POST.reach) return;
+    const post = hover.shape === "post";
+    if (!post) {
+      context.beginPath();
+      context.arc(point.x, point.y, MARKER_RADIUS + 4.5, 0, Math.PI * 2);
+      context.lineWidth = 5;
+      context.strokeStyle = PAPER;
+      context.stroke();
+      context.lineWidth = 2.5;
+      context.strokeStyle = INK;
+      context.stroke();
+    }
     if (!hover.label) return;
 
     context.font = `600 15px ${FONT}`;
@@ -410,8 +415,11 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     const maxBoxWidth = Math.max(width - 8, 40);
     const fullWidth = context.measureText(hover.label).width + padding * 2;
     const boxWidth = Math.min(fullWidth, maxBoxWidth);
-    const boxX = clamp(point.x + 12, 4, Math.max(4, width - boxWidth - 4));
-    const boxY = clamp(point.y - 18 - boxHeight, 4, Math.max(4, height - boxHeight - 4));
+    // A post's label goes beside its ring, on whichever side has room.
+    const right = point.x + (post ? 26 : 12);
+    const left = post && right + boxWidth > width - 4 ? point.x - 8 - boxWidth : right;
+    const boxX = clamp(left, 4, Math.max(4, width - boxWidth - 4));
+    const boxY = clamp(post ? point.y + POST.y - boxHeight / 2 : point.y - 18 - boxHeight, 4, Math.max(4, height - boxHeight - 4));
     let text = hover.label;
     if (fullWidth > maxBoxWidth) {
       while (text.length > 1 && context.measureText(`${text}...`).width > boxWidth - padding * 2) {
@@ -475,7 +483,10 @@ export function createMap(canvas, maps, { onSelect } = {}) {
       const marker = markers[i];
       if (String(marker.map) !== currentId) continue;
       const projected = project(view, marker.x, marker.y, width, height);
-      const distance = (projected.x - point.x) ** 2 + (projected.y - point.y) ** 2;
+      let distance = (projected.x - point.x) ** 2 + (projected.y - point.y) ** 2;
+      if (marker.shape === "post") {
+        distance = Math.min(distance, (projected.x + POST.x - point.x) ** 2 + (projected.y + POST.y - point.y) ** 2);
+      }
       if (distance > HIT_RADIUS * HIT_RADIUS) continue;
       if (best === null || distance < bestDistance) {
         bestDistance = distance;
@@ -487,7 +498,7 @@ export function createMap(canvas, maps, { onSelect } = {}) {
 
   function setHover(marker) {
     const next = marker
-      ? { id: marker.id, x: marker.x, y: marker.y, label: marker.label }
+      ? { id: marker.id, x: marker.x, y: marker.y, shape: marker.shape, label: marker.label }
       : null;
     const changed = next === null
       ? hover !== null
@@ -618,7 +629,7 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     drag.x = point.x;
     drag.y = point.y;
     drag.moved += Math.hypot(dx, dy);
-    moveBy(dx, dy);
+    if (event.pointerType !== "touch") moveBy(dx, dy);
   }
 
   function onPointerUp(event) {

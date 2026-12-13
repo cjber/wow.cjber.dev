@@ -227,6 +227,10 @@ a:hover {
   display: none;
 }
 
+.sheet-result > h2 + .answer {
+  margin-top: 8px;
+}
+
 .sheet-map {
   position: relative;
   height: 70vh;
@@ -810,6 +814,11 @@ select:disabled {
   gap: 8px;
   padding: 28px 24px;
   background: var(--sea);
+}
+
+.site-foot a:hover {
+  color: inherit;
+  text-decoration-thickness: 2px;
 }
 
 @media (min-width: 900px) {
