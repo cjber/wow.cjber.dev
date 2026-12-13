@@ -6,21 +6,22 @@ const WHEEL_RATE = 0.0015;
 const KEY_PAN = 60;
 const HIT_RADIUS = 12;
 const MARKER_RADIUS = 4.5;
-const ZONE_FONT = '700 11px Cinzel, Georgia, "Times New Roman", serif';
-const ZONE_SPACING = 1.2;
-const GROUND = "#e7d8b7";
-const INK = "rgba(43, 33, 21, 0.86)";
-const OUTLINE = "rgba(20, 14, 8, 0.85)";
-const LABEL_HALO = "rgba(247, 240, 224, 0.9)";
+const FONT = 'Overpass, "Segoe UI", system-ui, sans-serif';
+// The sea of the map images, so the canvas around an image reads as more of the same sea.
+const GROUND = "#b0bdbd";
+export const INK = "#14272f";
+export const RED = "#b3201a";
+const PAPER = "#ffffff";
+const HALO = "rgba(255, 255, 255, 0.85)";
 
 const PATH_STYLES = {
-  walk: { color: "#2b2115", width: 2, dash: [1, 4], halo: false },
-  flight: { color: "#96591a", width: 2.4, dash: null, halo: true },
-  boat: { color: "#1d5c86", width: 2, dash: [7, 5], halo: true },
-  zeppelin: { color: "#6c3f8e", width: 2, dash: [11, 5], halo: true },
-  portal: { color: "#8a4fbf", width: 1.2, dash: null, halo: false },
-  tram: { color: "#4c4030", width: 2, dash: [2, 4], halo: false },
-  lift: { color: "#4c4030", width: 1.6, dash: [4, 3], halo: false },
+  walk: { color: INK, width: 3, dash: [0.1, 6] },
+  flight: { color: RED, width: 3, dash: null },
+  boat: { color: "#1d5c86", width: 3, dash: [8, 6] },
+  zeppelin: { color: "#1d5c86", width: 3, dash: [8, 6] },
+  portal: { color: "#7a4aa8", width: 2, dash: null },
+  tram: { color: INK, width: 3, dash: [8, 6] },
+  lift: { color: INK, width: 3, dash: [8, 6] },
 };
 
 function clamp(value, min, max) {
@@ -96,32 +97,6 @@ export function fitView(map, bounds, width, height, padding = 24) {
     centerY: (minY + maxY) / 2,
     scale,
   }, map, canvasWidth, canvasHeight);
-}
-
-function roundedRect(context, x, y, width, height, radius) {
-  const r = Math.min(radius, width / 2, height / 2);
-  context.beginPath();
-  context.moveTo(x + r, y);
-  context.arcTo(x + width, y, x + width, y + height, r);
-  context.arcTo(x + width, y + height, x, y + height, r);
-  context.arcTo(x, y + height, x, y, r);
-  context.arcTo(x, y, x + width, y, r);
-  context.closePath();
-}
-
-function spacedWidth(context, text, spacing) {
-  let width = 0;
-  for (const character of text) width += context.measureText(character).width + spacing;
-  return Math.max(width - spacing, 0);
-}
-
-function drawSpacedText(context, text, startX, y, spacing, stroke) {
-  let x = startX;
-  for (const character of text) {
-    if (stroke) context.strokeText(character, x, y);
-    else context.fillText(character, x, y);
-    x += context.measureText(character).width + spacing;
-  }
 }
 
 function overlaps(a, b) {
@@ -222,7 +197,7 @@ export function createMap(canvas, maps, { onSelect } = {}) {
 
   function drawMessage(message) {
     context.fillStyle = INK;
-    context.font = '600 13px "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif';
+    context.font = `600 16px ${FONT}`;
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillText(message, width / 2, height / 2);
@@ -274,13 +249,12 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     }
     candidates.sort((a, b) => b.area - a.area);
 
-    context.font = ZONE_FONT;
-    context.textAlign = "left";
+    context.font = `600 13px ${FONT}`;
+    context.textAlign = "center";
     context.textBaseline = "middle";
     const placed = [];
     for (const candidate of candidates) {
-      const label = candidate.name.toUpperCase();
-      const labelWidth = spacedWidth(context, label, ZONE_SPACING);
+      const labelWidth = context.measureText(candidate.name).width;
       if (labelWidth > candidate.zoneWidth * 0.9 || labelWidth > width * 0.8) continue;
       const box = {
         x: candidate.point.x - labelWidth / 2 - 4,
@@ -294,10 +268,10 @@ export function createMap(canvas, maps, { onSelect } = {}) {
 
       context.lineJoin = "round";
       context.lineWidth = 3.5;
-      context.strokeStyle = LABEL_HALO;
-      drawSpacedText(context, label, candidate.point.x - labelWidth / 2, candidate.point.y, ZONE_SPACING, true);
+      context.strokeStyle = HALO;
+      context.strokeText(candidate.name, candidate.point.x, candidate.point.y);
       context.fillStyle = INK;
-      drawSpacedText(context, label, candidate.point.x - labelWidth / 2, candidate.point.y, ZONE_SPACING, false);
+      context.fillText(candidate.name, candidate.point.x, candidate.point.y);
     }
   }
 
@@ -327,13 +301,11 @@ export function createMap(canvas, maps, { onSelect } = {}) {
       if (maxX < -64 || minX > width + 64 || maxY < -64 || minY > height + 64) continue;
 
       const style = PATH_STYLES[path.mode];
-      if (style.halo) {
-        context.setLineDash([]);
-        context.lineWidth = style.width + 3;
-        context.strokeStyle = "rgba(247, 240, 224, 0.82)";
-        tracePath(context, points);
-        context.stroke();
-      }
+      context.setLineDash([]);
+      context.lineWidth = style.width + 3;
+      context.strokeStyle = HALO;
+      tracePath(context, points);
+      context.stroke();
       context.setLineDash(style.dash || []);
       context.lineWidth = style.width;
       context.strokeStyle = style.color;
@@ -344,7 +316,30 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     context.restore();
   }
 
+  // The journey's ends are the post from the wordmark, planted on the place it marks.
+  function drawPost(point, color) {
+    const outline = new Path2D();
+    outline.moveTo(point.x, point.y);
+    outline.lineTo(point.x, point.y - 27);
+    outline.arc(point.x + 9, point.y - 27, 9, Math.PI, Math.PI * 3);
+    context.fillStyle = PAPER;
+    context.beginPath();
+    context.arc(point.x + 9, point.y - 27, 9, 0, Math.PI * 2);
+    context.fill();
+    context.lineJoin = "round";
+    context.lineWidth = 8;
+    context.strokeStyle = PAPER;
+    context.stroke(outline);
+    context.lineWidth = 5;
+    context.strokeStyle = color;
+    context.stroke(outline);
+  }
+
   function drawMarkerGroup(group) {
+    if (group.shape === "post") {
+      for (const point of group.points) drawPost(point, group.color);
+      return;
+    }
     context.beginPath();
     for (const point of group.points) {
       if (group.shape === "diamond") {
@@ -359,19 +354,19 @@ export function createMap(canvas, maps, { onSelect } = {}) {
       }
     }
     if (group.shape === "ring") {
-      context.lineWidth = 4;
-      context.strokeStyle = OUTLINE;
-      context.stroke();
-      context.lineWidth = 2;
+      context.fillStyle = PAPER;
+      context.fill();
+      context.lineWidth = 2.5;
       context.strokeStyle = group.color;
       context.stroke();
       return;
     }
+    // Halo before fill, so crowded markers merge into one halo instead of hiding each other.
+    context.lineWidth = 3;
+    context.strokeStyle = PAPER;
+    context.stroke();
     context.fillStyle = group.color;
     context.fill();
-    context.lineWidth = 1.5;
-    context.strokeStyle = OUTLINE;
-    context.stroke();
   }
 
   function drawMarkers() {
@@ -397,15 +392,15 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     if (point.x < -20 || point.x > width + 20 || point.y < -20 || point.y > height + 20) return;
     context.beginPath();
     context.arc(point.x, point.y, MARKER_RADIUS + 4.5, 0, Math.PI * 2);
-    context.lineWidth = 4.5;
-    context.strokeStyle = "rgba(20, 14, 8, 0.5)";
+    context.lineWidth = 5;
+    context.strokeStyle = PAPER;
     context.stroke();
-    context.lineWidth = 2;
-    context.strokeStyle = "rgba(255, 248, 231, 0.95)";
+    context.lineWidth = 2.5;
+    context.strokeStyle = INK;
     context.stroke();
     if (!hover.label) return;
 
-    context.font = '600 13px "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif';
+    context.font = `600 15px ${FONT}`;
     context.textAlign = "left";
     context.textBaseline = "middle";
     const padding = 9;
@@ -423,14 +418,10 @@ export function createMap(canvas, maps, { onSelect } = {}) {
       text = `${text}...`;
     }
 
-    context.fillStyle = "rgba(20, 16, 11, 0.94)";
-    context.strokeStyle = "rgba(217, 164, 65, 0.65)";
-    context.lineWidth = 1;
-    roundedRect(context, boxX, boxY, boxWidth, boxHeight, 7);
-    context.fill();
-    context.stroke();
-    context.fillStyle = "#f3e9d7";
-    context.fillText(text, boxX + padding, boxY + boxHeight / 2);
+    context.fillStyle = INK;
+    context.fillRect(boxX, boxY, boxWidth, boxHeight);
+    context.fillStyle = PAPER;
+    context.fillText(text, boxX + padding, boxY + boxHeight / 2 + 1);
   }
 
   function draw() {

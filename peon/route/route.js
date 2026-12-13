@@ -1,11 +1,8 @@
 import { loadData, formatTime, el } from "../lib/data.js";
-import { createMap } from "../lib/map.js";
+import { INK, RED, createMap } from "../lib/map.js";
 import { planRoute, visiblePlaces } from "../lib/route.js";
 
 const SPEEDS = [7, 11.2, 14];
-const START_COLOUR = "#f2c14e";
-const END_COLOUR = "#d9a441";
-const STOP_COLOUR = "#bdab92";
 
 // Places exist in the travel data; an example is skipped when a regenerated data file lacks one.
 const EXAMPLES = [
@@ -16,8 +13,6 @@ const EXAMPLES = [
 
 const fromInput = document.querySelector("#from");
 const toInput = document.querySelector("#to");
-const fromChosen = document.querySelector("#from-chosen");
-const toChosen = document.querySelector("#to-chosen");
 const fromOptions = document.querySelector("#from-options");
 const toOptions = document.querySelector("#to-options");
 const factionInputs = document.querySelectorAll("input[name='faction']");
@@ -51,7 +46,7 @@ let map = null;
 let activeMap = null;
 let ready = false;
 
-summary.append(el("p", { class: "notice", text: "Loading travel data." }));
+summary.append(el("p", { text: "Loading travel data." }));
 
 try {
   [maps, travel] = await Promise.all([loadData("maps.json"), loadData("travel.json")]);
@@ -61,7 +56,7 @@ try {
   ready = true;
 } catch (error) {
   summary.replaceChildren(
-    el("p", { class: "error", text: "The planner could not start. " + error.message }),
+    el("p", { class: "error", text: "The planner could not start. " + error.message + " Reload the page to try again." }),
   );
   planButton.disabled = true;
   swapButton.disabled = true;
@@ -137,18 +132,6 @@ function syncInputs() {
   toInput.value = idLabels.get(state.to) ?? "";
 }
 
-// The input clips long place names, so the chosen place is repeated in full underneath it.
-function syncChoiceNotes() {
-  for (const [node, id] of [
-    [fromChosen, state.from],
-    [toChosen, state.to],
-  ]) {
-    const label = id ? idLabels.get(id) : "";
-    node.textContent = label ? `Selected: ${label}` : "";
-    node.hidden = !label;
-  }
-}
-
 function readControls() {
   state.faction = document.querySelector("input[name='faction']:checked")?.value ?? "Alliance";
   const speed = Number(document.querySelector("input[name='speed']:checked")?.value);
@@ -190,46 +173,36 @@ function stepTitle(leg) {
   }
 }
 
+// What the leg involves beyond its time, which has its own column.
 function stepMeta(leg) {
-  const estimated = leg.estimated ? ", estimated" : "";
-  if (leg.mode === "walk") {
-    const yards = Math.round(leg.yards).toLocaleString("en-GB");
-    return `${yards} yards, ${formatTime(leg.seconds)}${estimated}`;
+  const notes = [];
+  if (leg.mode === "walk" || (leg.mode === "flight" && Number.isFinite(leg.yards))) {
+    notes.push(`${Math.round(leg.yards).toLocaleString("en-GB")} yards`);
+  } else if (leg.period) {
+    notes.push(`${formatTime(leg.wait)} waiting, as it leaves every ${formatTime(leg.period)}`);
   }
-  if (leg.mode === "portal") return `${formatTime(leg.seconds)}${estimated}`;
-  if (leg.mode === "flight") {
-    const yards = Number.isFinite(leg.yards)
-      ? `${Math.round(leg.yards).toLocaleString("en-GB")} yards`
-      : "distance unknown";
-    return `${formatTime(leg.seconds)}, ${yards}${estimated}`;
-  }
-  const crossing = formatTime(Math.max(0, leg.seconds - leg.wait));
-  const every = `About every ${formatTime(leg.period)}; `;
-  return `${every}${crossing} travelling, about ${formatTime(leg.wait)} waiting${estimated}`;
-}
-
-function stepColour(mode) {
-  if (mode === "walk") return "is-grey";
-  if (mode === "flight" || mode === "portal") return "is-green";
-  return "is-yellow";
+  if (leg.estimated) notes.push("time estimated");
+  return notes.join(", ");
 }
 
 function renderSteps(result) {
-  if (result.legs.length === 0) {
-    steps.append(el("p", { class: "notice", text: "You are already there." }));
-    return;
-  }
-  const list = el("ol", { class: "step-list" });
+  if (result.legs.length === 0) return;
+  const list = el("ol", { class: "strip" });
   for (const leg of result.legs) {
+    const meta = stepMeta(leg);
     list.append(
       el(
         "li",
-        { class: `step ${stepColour(leg.mode)}` },
-        el("span", { class: "step-title", text: stepTitle(leg) }),
-        el("span", { class: "step-meta", text: stepMeta(leg) }),
+        { class: `is-${leg.mode}` },
+        el("span", { class: "strip-title", text: stepTitle(leg) }),
+        el("span", { class: "strip-time", text: formatTime(leg.seconds) }),
+        meta ? el("span", { class: "strip-meta", text: meta }) : null,
       ),
     );
   }
+  list.append(
+    el("li", {}, el("span", { class: "strip-title", text: `Arrive at ${placesById.get(state.to).name}` })),
+  );
   steps.append(list);
 }
 
@@ -243,20 +216,19 @@ function exampleIsUsable(example) {
 function renderExamples() {
   const usable = EXAMPLES.filter(exampleIsUsable);
   if (usable.length === 0) return;
-  const buttons = usable.map((example) =>
-    el("button", {
-      type: "button",
-      class: "button-quiet",
-      text: example.label,
-      click: () => useExample(example),
-    }),
-  );
   summary.append(
+    el("p", { text: "Or start from one of these:" }),
     el(
       "div",
-      { class: "field" },
-      el("p", { class: "field-label", text: "Example routes" }),
-      el("div", { class: "field-row" }, ...buttons),
+      { class: "entry-links" },
+      ...usable.map((example) =>
+        el("button", {
+          type: "button",
+          class: "button-quiet",
+          text: example.label,
+          click: () => useExample(example),
+        }),
+      ),
     ),
   );
 }
@@ -299,8 +271,8 @@ function showPlaceMap(shown) {
       map: place.map,
       x: place.x,
       y: place.y,
-      color: START_COLOUR,
-      shape: "dot",
+      color: INK,
+      shape: "post",
       label: place.name,
     })),
   );
@@ -341,7 +313,7 @@ function renderMap(result, fromPlace, toPlace) {
       map: place.map,
       x: place.x,
       y: place.y,
-      color: STOP_COLOUR,
+      color: INK,
       shape: "ring",
       label: place.name,
     });
@@ -349,10 +321,10 @@ function renderMap(result, fromPlace, toPlace) {
   };
 
   if (fromPlace.id === toPlace.id) {
-    mark(fromPlace, "dot", START_COLOUR, `Start and finish: ${fromPlace.name}`);
+    mark(fromPlace, "post", RED, `Start and finish: ${fromPlace.name}`);
   } else {
-    mark(fromPlace, "dot", START_COLOUR, `Start: ${fromPlace.name}`);
-    mark(toPlace, "diamond", END_COLOUR, `Finish: ${toPlace.name}`);
+    mark(fromPlace, "post", INK, `Start: ${fromPlace.name}`);
+    mark(toPlace, "post", RED, `Finish: ${toPlace.name}`);
   }
 
   for (const leg of result.legs) {
@@ -382,7 +354,6 @@ function renderMap(result, fromPlace, toPlace) {
   if (usable.length === 0) {
     summary.append(
       el("p", {
-        class: "notice",
         text: "This route is on a map that is not drawn here. The steps list the way.",
       }),
     );
@@ -391,7 +362,6 @@ function renderMap(result, fromPlace, toPlace) {
   if (usable.length < order.length) {
     summary.append(
       el("p", {
-        class: "notice",
         text: "Part of this route is on a map that is not drawn here, so the map shows the rest and the steps list every leg.",
       }),
     );
@@ -410,9 +380,8 @@ function renderMap(result, fromPlace, toPlace) {
   };
 
   if (usable.length > 1) {
-    const group = el("div", { class: "segmented", role: "group", "aria-label": "Map to show" });
     for (const mapId of usable) {
-      group.append(
+      mapSwitch.append(
         el("button", {
           type: "button",
           text: maps[mapId].name,
@@ -422,7 +391,6 @@ function renderMap(result, fromPlace, toPlace) {
         }),
       );
     }
-    mapSwitch.append(group);
   }
 
   show(activeMap);
@@ -430,15 +398,17 @@ function renderMap(result, fromPlace, toPlace) {
 
 function render() {
   writeQuery();
-  syncChoiceNotes();
   summary.replaceChildren();
   steps.replaceChildren();
   mapSwitch.replaceChildren();
 
   if (!state.from || !state.to) {
     showPlaceMap([state.from, state.to].filter(Boolean).map((id) => placesById.get(id)));
+    const unknown = [fromInput, toInput].map((input) => input.value.trim()).find((text) => text && !labels.has(text.toLowerCase()));
     summary.append(
-      el("p", { class: "notice", text: "Choose a start and a destination to plan a route." }),
+      unknown
+        ? el("p", { class: "error", text: `No place matches "${unknown}". Type part of a name and choose it from the list.` })
+        : el("p", { text: "Choose a start and a destination." }),
     );
     renderExamples();
     return;
@@ -466,56 +436,24 @@ function render() {
     return;
   }
 
-  const walked = result.legs
-    .filter((leg) => leg.mode === "walk")
-    .reduce((total, leg) => total + leg.yards, 0);
-
-  summary.append(
-    el(
-      "div",
-      { class: "stat-row" },
-      el(
-        "div",
-        { class: "stat" },
-        el("span", { class: "stat-label", text: "Total time" }),
-        el("strong", {
-          text: result.estimated
-            ? `${formatTime(result.seconds)} (estimated)`
-            : formatTime(result.seconds),
-        }),
-      ),
-      el(
-        "div",
-        { class: "stat" },
-        el("span", { class: "stat-label", text: "Waiting" }),
-        el("strong", { text: result.wait > 0 ? formatTime(result.wait) : "None" }),
-      ),
-      el(
-        "div",
-        { class: "stat" },
-        el("span", { class: "stat-label", text: "Walked" }),
-        el("strong", {
-          text: walked > 0 ? `${Math.round(walked).toLocaleString("en-GB")} yards` : "None",
-        }),
-      ),
-    ),
-  );
-
-  const usesFlight = result.legs.some((leg) => leg.mode === "flight");
-  const usesWalk = result.legs.some((leg) => leg.mode === "walk");
-  const sentences = [
-    "Waits are averages: boats, zeppelins, trams and lifts are assumed to leave halfway through their timetable.",
-  ];
-  if (result.estimated) sentences.push("This is an estimate: at least one time is estimated.");
-  if (usesFlight) sentences.push("Every flight path is assumed to be unlocked.");
-  if (usesWalk) {
-    sentences.push(
-      "Walking is measured along real paths, but the map draws each walk as a straight line.",
+  if (result.legs.length === 0) {
+    summary.append(el("p", { text: "You are already there." }));
+  } else {
+    const walked = result.legs
+      .filter((leg) => leg.mode === "walk")
+      .reduce((total, leg) => total + leg.yards, 0);
+    const parts = [];
+    if (walked > 0) parts.push(`${Math.round(walked).toLocaleString("en-GB")} yards on the ground`);
+    if (result.wait > 0) parts.push(`about ${formatTime(result.wait)} of waiting`);
+    const notes = [];
+    if (parts.length > 0) notes.push(`Includes ${parts.join(" and ")}.`);
+    if (result.estimated) notes.push("At least one leg's time is estimated.");
+    summary.append(
+      el("h2", { class: "visually-hidden", text: "Your route" }),
+      el("p", { class: "answer", text: formatTime(result.seconds) }),
+      el("p", { class: "answer-note", text: notes.join(" ") }),
     );
   }
-  summary.append(
-    el("div", { class: "notice" }, ...sentences.map((text) => el("p", { text }))),
-  );
 
   renderSteps(result);
   renderMap(result, fromPlace, toPlace);

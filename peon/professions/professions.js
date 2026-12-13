@@ -10,14 +10,14 @@ const KIND_LABELS = {
   trainer: "Trainer",
   vendor: "Vendor",
   drop: "Drop",
-  unknown: "Source unknown",
-  rank: "Rank",
+  unknown: "Unknown source",
+  rank: "Trainer",
 };
 const COLOUR_LABELS = { orange: "Orange", yellow: "Yellow", green: "Green" };
 const PRICE_SOURCES = {
   yours: "your price",
   vendor: "vendor price",
-  "vendor-value": "Priced at what a vendor pays, not a market price",
+  "vendor-value": "what a vendor pays",
 };
 
 const elements = {
@@ -170,7 +170,6 @@ function render(plan, entry, data) {
     const note = el("span", { class: "price-source", id: noteId, text: noteText });
     const input = el("input", {
       type: "text",
-      class: "price-input",
       "aria-label": "Price for " + name,
       "aria-describedby": noteId,
       placeholder: unit === null ? "Unknown" : formatMoney(unit),
@@ -189,68 +188,46 @@ function render(plan, entry, data) {
   const unknownFees = plan.training.some((item) => item.fee === null);
   const unpricedCount = plan.unpriced.length;
 
-  const totalNotes = [];
-  if (unpricedCount > 0) {
-    totalNotes.push("Excludes " + unpricedCount + " unpriced material" + (unpricedCount === 1 ? "" : "s"));
-  }
+  const notes = [];
   const vendorValued = plan.shopping.filter((row) => row.source === "vendor-value").length;
   if (vendorValued > 0) {
-    totalNotes.push("Values " + vendorValued + " material" + (vendorValued === 1 ? "" : "s") + " at what a vendor pays; set your own prices below for a real cost");
+    notes.push(
+      (vendorValued === 1 ? "One material is" : vendorValued + " materials are") +
+        " priced at what a vendor pays, which is less than the auction house asks. Type your own prices into the shopping list for a real cost.",
+    );
   }
-  if (unknownFees) totalNotes.push("Excludes unknown fees");
-  children.push(
-    el(
-      "div",
-      { class: "stat-row" },
-      stat("Total cost", formatMoney(plan.total), totalNotes.length > 0 ? totalNotes.join(". ") + "." : ""),
-      stat("Expected crafts", formatCrafts(crafts)),
-      stat("Points planned", points + " of " + (state.to - state.from)),
-    ),
-  );
 
   if (plan.gaps.length > 0) {
     const ranges = plan.gaps
       .map(([start, end]) => (end - start === 1 ? "skill " + start : "skill " + start + " to " + (end - 1)))
       .join(", ");
     const points = plan.gaps.reduce((sum, [start, end]) => sum + (end - start), 0);
-    children.push(
-      el("p", {
-        class: "notice",
-        text: "No recipe in these sources covers " + ranges + ", so the plan leaves " + (points === 1 ? "that point" : "those points") + " out.",
-      }),
-    );
+    notes.push("No recipe from these sources covers " + ranges + ", so the plan leaves " + (points === 1 ? "that point" : "those points") + " out.");
   }
   if (plan.unpriced.length > 0) {
     const names = plan.unpriced.map((id) => itemName(data, id)).join(", ");
     const them = plan.unpriced.length > 1 ? "them" : "it";
-    children.push(
-      el("p", {
-        class: "notice",
-        text: "No price for " + names + ", so the total leaves " + them + " out. Set a price in the shopping list to include " + them + ".",
-      }),
-    );
+    notes.push("No price is known for " + names + ", so the total leaves " + them + " out. Set a price in the shopping list to include " + them + ".");
   }
-  if (unknownFees) {
-    children.push(
+  if (unknownFees) notes.push("Some training fees are unknown, so the total leaves them out. The training list marks them.");
+  if (state.sell) notes.push("Crafts are valued at what a vendor pays. One that is used again later is charged back at that value.");
+
+  children.push(
+    el(
+      "section",
+      { "aria-label": "Total cost" },
+      el("p", { class: "answer", text: formatMoney(plan.total) }),
       el("p", {
-        class: "notice",
-        text: "Some learn fees are unknown, so the total leaves them out. The training list marks them.",
+        class: "answer-note",
+        text: `For ${points} skill ${points === 1 ? "point" : "points"} and about ${formatCrafts(crafts)}, training included.`,
       }),
-    );
-  }
-  if (state.sell) {
-    children.push(
-      el("p", {
-        class: "notice",
-        text: "Crafts are valued at what a vendor pays; an output reused later is charged back at that value.",
-      }),
-    );
-  }
+      ...notes.map((text) => el("p", { class: "answer-note", text })),
+    ),
+  );
 
   if (plan.steps.length === 0) {
     children.push(
       el("p", {
-        class: "notice",
         text: "No planned point has a recipe you can use. Try another profession, a wider skill range, or more recipe sources.",
       }),
     );
@@ -275,109 +252,57 @@ function render(plan, entry, data) {
         });
       }
     }
-    const list = el("ol", { class: "step-list" });
-    for (const group of groups) {
-      list.append(
+    const rows = groups.map((group) => [
+      el("td", { class: "is-nowrap", text: group.from + " to " + group.to }),
+      el(
+        "th",
+        { scope: "row" },
         el(
-          "li",
-          { class: "step" },
-          ...group.colours.map((colour) =>
-            el("span", { class: "chip is-" + colour, text: COLOUR_LABELS[colour] }),
+          "span",
+          { class: "difficulty-run" },
+          group.colours.map((colour) =>
+            el("span", { class: "difficulty is-" + colour, role: "img", "aria-label": colour, title: COLOUR_LABELS[colour] }),
           ),
-          el("span", { class: "step-title", text: group.recipe.name }),
-          el("span", {
-            class: "step-meta",
-            text: "Skill " + group.from + " to " + group.to + ", " + formatCrafts(group.crafts),
-          }),
-          el("span", { class: "step-spacer" }),
-          el("span", { class: "step-cost", text: formatMoney(group.cost) }),
         ),
-      );
-    }
+        group.recipe.name,
+      ),
+      el("td", { class: "num", text: formatCount(group.crafts) }),
+      el("td", { class: "num is-nowrap", text: formatMoney(group.cost) }),
+    ]);
     children.push(
-      section("steps", "Skill steps",
-        el("p", { class: "hint", text: "Orange always gains a point. Yellow and green can fail, so the crafts are an average." }),
-        list),
+      section("steps", "What to craft", table([["Skill"], ["Recipe"], ["Crafts", "num"], ["Cost", "num"]], rows)),
     );
   }
 
   if (plan.intermediate.length > 0) {
-    const list = el("ul", { class: "step-list" });
-    for (const item of plan.intermediate) {
-      list.append(
-        el(
-          "li",
-          { class: "step" },
-          el("span", { class: "chip", text: "Intermediate" }),
-          el("span", { class: "step-title", text: item.recipe.name }),
-          el("span", { class: "step-meta", text: formatCrafts(item.crafts) }),
-          el("span", { class: "step-spacer" }),
-        ),
-      );
-    }
+    const rows = plan.intermediate.map((item) => [
+      el("th", { scope: "row", text: item.recipe.name }),
+      el("td", { class: "num", text: formatCount(item.crafts) }),
+    ]);
     children.push(
-      section("intermediate", "Intermediates to make",
-        el("p", {
-          class: "hint",
-          text: "These supply the skill steps above. Making them adds no skill points to the plan, and anything already made is used before more is bought.",
-        }),
-        list),
+      section("intermediate", "Parts to make first", table([["Recipe"], ["Crafts", "num"]], rows)),
     );
   }
 
   if (plan.training.length > 0) {
-    const list = el("ul", { class: "step-list" });
-    for (const item of plan.training) {
-      list.append(
-        el(
-          "li",
-          { class: "step" },
-          el("span", { class: "chip", text: KIND_LABELS[item.kind] }),
-          el("span", { class: "step-title", text: item.name }),
-          item.kind === "rank" && item.level > 0
-            ? el("span", { class: "step-meta", text: "Level " + item.level })
-            : null,
-          el("span", { class: "step-spacer" }),
-          el("span", { class: "step-cost", text: feeText(item) }),
-        ),
-      );
-    }
-    children.push(section("training", "Training", list));
+    const rows = plan.training.map((item) => [
+      el("th", { scope: "row", text: item.name }),
+      el("td", { text: KIND_LABELS[item.kind] + (item.kind === "rank" && item.level > 0 ? ", from level " + item.level : "") }),
+      el("td", { class: "num is-nowrap", text: feeText(item) }),
+    ]);
+    children.push(section("training", "Training", table([["Name"], ["Learn from"], ["Fee", "num"]], rows)));
   }
 
   if (plan.shopping.length > 0) {
-    const table = el(
-      "table",
-      { class: "data-table" },
-      el("caption", { text: "Quantities round up to whole items. Type a price as 1g 20s 5c or in copper; your prices stay in this browser." }),
-      el(
-        "thead",
-        {},
-        el(
-          "tr",
-          {},
-          el("th", { scope: "col", text: "Item" }),
-          el("th", { scope: "col", class: "num", text: "Quantity" }),
-          el("th", { scope: "col", text: "Price each" }),
-          el("th", { scope: "col", class: "num", text: "Total" }),
-        ),
-      ),
-    );
-    const body = el("tbody");
-    for (const row of plan.shopping) {
+    const rows = plan.shopping.map((row) => {
       const name = itemName(data, row.item);
-      body.append(
-        el(
-          "tr",
-          {},
-          el("th", { scope: "row", text: name }),
-          el("td", { class: "num", text: String(row.quantity) }),
-          el("td", {}, priceField(row.item, name, PRICE_SOURCES[row.source] ?? "", row.unit)),
-          el("td", { class: "num", text: row.total === null ? "Unknown" : formatMoney(row.total) }),
-        ),
-      );
-    }
-    table.append(body);
+      return [
+        el("th", { scope: "row", text: name }),
+        el("td", { class: "num", text: formatCount(row.quantity) }),
+        el("td", {}, priceField(row.item, name, PRICE_SOURCES[row.source] ?? "", row.unit)),
+        el("td", { class: "num is-nowrap", text: row.total === null ? "Unknown" : formatMoney(row.total) }),
+      ];
+    });
 
     const copy = el("button", { class: "button", type: "button", text: "Copy shopping list" });
     copy.id = "copy-shopping";
@@ -385,7 +310,15 @@ function render(plan, entry, data) {
     copy.addEventListener("mousedown", (event) => event.preventDefault());
     copy.addEventListener("click", copyShopping);
     copyText = textFor(plan, entry, data);
-    children.push(section("shopping", "Shopping list", table, el("div", { class: "copy-row" }, copy)));
+    children.push(
+      section(
+        "shopping",
+        "Shopping list",
+        el("p", { text: "Type a price as 1g 20s 5c, or in copper. Your prices stay in this browser." }),
+        table([["Item"], ["Quantity", "num"], ["Price each"], ["Total", "num"]], rows),
+        el("div", { class: "actions" }, copy),
+      ),
+    );
   }
 
   const shoppingIds = new Set(plan.shopping.map((row) => String(row.item)));
@@ -399,19 +332,10 @@ function render(plan, entry, data) {
     const unused = saved
       .filter((id) => !shoppingIds.has(id))
       .sort((a, b) => itemName(data, a).localeCompare(itemName(data, b)));
-    const list = el("ul", { class: "step-list" });
-    for (const id of unused) {
+    const rows = unused.map((id) => {
       const name = itemName(data, id);
-      list.append(
-        el(
-          "li",
-          { class: "step" },
-          el("span", { class: "step-title", text: name }),
-          el("span", { class: "step-spacer" }),
-          priceField(id, name, "saved, not in this plan", null),
-        ),
-      );
-    }
+      return [el("th", { scope: "row", text: name }), el("td", {}, priceField(id, name, "not in this plan", null))];
+    });
     const clear = el("button", { class: "button-quiet", type: "button", text: "Clear my prices" });
     clear.addEventListener("click", () => {
       for (const id of saved) {
@@ -425,9 +349,9 @@ function render(plan, entry, data) {
         "saved-prices",
         "Your prices",
         unused.length > 0
-          ? list
-          : el("p", { class: "hint", text: "Every price you saved is in the shopping list." }),
-        el("div", { class: "copy-row" }, clear),
+          ? table([["Item"], ["Price each"]], rows)
+          : el("p", { text: "Every price you saved is in the shopping list." }),
+        el("div", { class: "actions" }, clear),
       ),
     );
   }
@@ -436,16 +360,19 @@ function render(plan, entry, data) {
   if (focusItem && priceInputs.has(focusItem)) priceInputs.get(focusItem).focus();
 }
 
-function stat(label, value, note) {
-  const node = el("div", { class: "stat" }, el("span", { text: label }), el("strong", { text: value }));
-  if (note) node.append(el("span", { class: "stat-note", text: note }));
-  return node;
+function table(columns, rows) {
+  return el(
+    "table",
+    { class: "data-table" },
+    el("thead", {}, el("tr", {}, columns.map(([text, name]) => el("th", { scope: "col", class: name, text })))),
+    el("tbody", {}, rows.map((cells) => el("tr", {}, cells))),
+  );
 }
 
 function section(key, title, ...content) {
   return el(
     "section",
-    { class: "result-section", "aria-labelledby": key + "-title" },
+    { "aria-labelledby": key + "-title" },
     el("h2", { id: key + "-title", text: title }),
     ...content,
   );
@@ -512,7 +439,6 @@ async function copyShopping() {
     }, 2000);
   } catch {
     const area = el("textarea", {
-      class: "notice",
       readonly: true,
       rows: "6",
       "aria-label": "Shopping list to copy by hand",
@@ -553,9 +479,14 @@ function savePrice(id, copper) {
   }
 }
 
+// An expected craft count is fractional; a player needs the next whole craft.
+function formatCount(value) {
+  return Math.ceil(value - 1e-9).toLocaleString("en-GB");
+}
+
 function formatCrafts(crafts) {
-  const rounded = Math.round(crafts * 10) / 10;
-  return (Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)) + (rounded === 1 ? " craft" : " crafts");
+  const count = formatCount(crafts);
+  return count + (count === "1" ? " craft" : " crafts");
 }
 
 function feeText(item) {

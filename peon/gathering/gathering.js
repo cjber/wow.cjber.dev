@@ -18,6 +18,7 @@ const COUNT = new Intl.NumberFormat("en-GB");
 
 const elements = {
   app: document.getElementById("app"),
+  results: document.getElementById("results"),
   loading: document.getElementById("loading"),
   error: document.getElementById("load-error"),
   zone: document.getElementById("zone"),
@@ -72,10 +73,6 @@ function playerSkill(kind) {
   return kind === "herb" ? state.herbSkill : state.miningSkill;
 }
 
-function stat(value, label) {
-  return el("div", { class: "stat" }, el("strong", { text: String(value) }), " ", el("span", { text: label }), " ");
-}
-
 function syncUrl() {
   const params = new URLSearchParams();
   params.set("z", state.zone);
@@ -88,25 +85,17 @@ function syncUrl() {
   history.replaceState(null, "", `${location.pathname}?${params.toString()}`);
 }
 
-function renderSummary(zone, visible, ticked, hidden) {
+function renderSummary(ticked, hidden) {
   const points = ticked.reduce((total, entry) => total + entry.count, 0);
-  const stats = [
-    stat(formatCount(points), points === 1 ? "possible spawn point shown" : "possible spawn points shown"),
-    stat(`${formatCount(ticked.length)} of ${formatCount(visible.length)}`, "nodes ticked"),
-  ];
-  if (hidden > 0) {
-    stats.push(stat(formatCount(hidden), hidden === 1 ? "node hidden by skill" : "nodes hidden by skill"));
-  }
-  elements.summary.replaceChildren(
-    el("span", { class: "visually-hidden", text: `${zone.name}, ${levelText(zone.low, zone.high)}. ` }),
-    ...stats,
-  );
+  const shown = `${formatCount(points)} possible spawn ${points === 1 ? "point" : "points"} on the map.`;
+  const locked = hidden > 0 ? ` ${formatCount(hidden)} ${hidden === 1 ? "node needs" : "nodes need"} more skill.` : "";
+  elements.summary.textContent = shown + locked;
 }
 
 function renderLegend(entries, colours) {
   elements.legend.replaceChildren();
   if (entries.length === 0) {
-    elements.legend.append(el("li", { class: "notice", text: "No nodes in this zone match these choices." }));
+    elements.legend.append(el("li", { text: "No nodes in this zone match. Raise your skill or show both herbs and ore." }));
     return;
   }
   for (const entry of entries) {
@@ -121,7 +110,7 @@ function renderLegend(entries, colours) {
 
     const meta = el("span", {
       class: "node-meta",
-      text: `${formatCount(entry.count)} ${entry.count === 1 ? "spawn point" : "spawn points"}, ${kind === "herb" ? "Herbalism" : "Mining"} ${entry.node.skill}`,
+      text: `skill ${entry.node.skill}, ${formatCount(entry.count)} ${entry.count === 1 ? "point" : "points"}`,
     });
     const label = el("label", { class: "node-row", dataset: { nodeRow: id } });
     if (entry.node.skill > playerSkill(kind)) label.classList.add("is-locked");
@@ -175,7 +164,7 @@ function render() {
     return (state.kind === "both" || state.kind === kind) && entry.node.skill > playerSkill(kind);
   }).length;
 
-  renderSummary(zone, visible, ticked, hidden);
+  renderSummary(ticked, hidden);
   renderLegend(visible, colours);
   drawMap(zone, ticked, colours);
   syncUrl();
@@ -186,7 +175,6 @@ function renderWhere() {
   const rows = zonesForNode(gathering, maps, node.id);
   const points = rows.reduce((total, row) => total + row.count, 0);
   elements.whereResult.replaceChildren(el("p", {
-    class: "where-summary",
     text: `${node.name}: ${formatCount(rows.length)} ${rows.length === 1 ? "zone" : "zones"}, ${formatCount(points)} possible spawn points.`,
   }));
 
@@ -194,7 +182,7 @@ function renderWhere() {
   for (const row of rows) {
     const meta = el("span", {
       class: "where-meta",
-      text: `${row.continent}, ${levelText(row.low, row.high)}, ${formatCount(row.count)} ${row.count === 1 ? "spawn point" : "spawn points"}`,
+      text: `${levelText(row.low, row.high)}, ${formatCount(row.count)} ${row.count === 1 ? "point" : "points"}`,
     });
     list.append(el("li", null, el("button", {
       class: "button-quiet",
@@ -341,6 +329,7 @@ async function start() {
 
   elements.loading.hidden = true;
   elements.app.hidden = false;
+  elements.results.hidden = false;
 
   if (!zones.some((zone) => String(zone.id) === state.zone)) {
     const elwynn = zones.find((zone) => zone.name === "Elwynn Forest");

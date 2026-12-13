@@ -7,252 +7,110 @@
 <meta name="description" content="Possible herb and ore spawn points in WoW: Forever, by zone and gathering skill, on a map with a where-is search.">
 <link rel="canonical" href="https://peon.gg/gathering/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#14100b" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f6efe2" media="(prefers-color-scheme: light)">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#b0bdbd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#23343a" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Peon">
-<meta property="og:title" content="Herb and ore maps for WoW: Forever">
+<meta property="og:title" content="Herb and ore maps for WoW: Forever | Peon">
 <meta property="og:description" content="Possible herb and ore spawn points in WoW: Forever, by zone and gathering skill, on a map with a where-is search.">
 <meta property="og:url" content="https://peon.gg/gathering/">
 <meta property="og:image" content="https://peon.gg/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Peon pickaxe mark beside the words Peon, free tools for WoW: Forever, over a map of Azeroth">
+<meta property="og:image:alt" content="The Peon wordmark beside a terrain map of Kalimdor with a flight route drawn in red">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="preload" href="../fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../tools.css">
-<style>
-  .node-tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .node-list {
-    display: grid;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .node-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 4px 2px;
-    border-radius: 6px;
-    cursor: pointer;
-  }
-
-  .node-row:hover {
-    background: var(--gold-wash);
-  }
-
-  .node-row > input,
-  .node-swatch {
-    flex: none;
-  }
-
-  .node-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .node-meta {
-    flex: 0 0 auto;
-    color: var(--muted);
-    font-size: 0.78rem;
-    white-space: nowrap;
-  }
-
-  .node-row.is-locked .node-name,
-  .node-row.is-locked .node-meta {
-    color: var(--faint);
-  }
-
-  .node-row.is-active {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
-  }
-
-  .node-swatch {
-    width: 13px;
-    height: 13px;
-    border-radius: 50%;
-    background: var(--swatch);
-    box-shadow: 0 0 0 1px var(--ink);
-  }
-
-  .node-swatch.is-diamond {
-    width: 10px;
-    height: 10px;
-    margin: 1.5px;
-    border-radius: 2px;
-    transform: rotate(45deg);
-  }
-
-  .where {
-    display: grid;
-    gap: 12px;
-    align-content: start;
-    min-width: 0;
-  }
-
-  .where-list {
-    display: grid;
-    gap: 6px;
-    margin: 12px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .where-list button {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 4px 12px;
-    width: 100%;
-    text-align: left;
-  }
-
-  .where-meta {
-    color: var(--muted);
-    font-size: 0.85rem;
-    font-weight: 400;
-  }
-
-  .where-summary {
-    margin-top: 6px;
-    color: var(--muted);
-  }
-
-  .sources {
-    margin-top: 32px;
-  }
-
-  .missing-note {
-    margin-top: 8px;
-    color: var(--muted);
-  }
-
-  @media (min-width: 1080px) {
-    .node-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 16px;
-    }
-  }
-</style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the maps</a>
 
 <header class="site-head">
-  <a class="site-brand" href="../"><img src="../favicon.svg" alt="" width="26" height="26">Peon</a>
+  <a class="site-brand" href="../"><svg class="wordmark" viewBox="0 0 282 106" role="img" aria-label="Peon" fill="none" stroke="currentColor" stroke-width="12"><g class="wordmark-post"><circle cx="38" cy="38" r="26"/><path d="M12 38v68"/></g><path d="M81 38h52a26 26 0 1 0-7.6 18.4"/><circle cx="177" cy="38" r="26"/><path d="M222 70V38a26 26 0 0 1 52 0v32"/></svg></a>
   <nav aria-label="Tools and addons">
     <ul>
-      <li><a href="../">All tools</a></li>
       <li><a href="../route/">Route planner</a></li>
       <li><a href="../professions/">Professions</a></li>
-      <li><a href="../gathering/" aria-current="page">Gathering maps</a></li>
+      <li><a href="./" aria-current="page">Gathering maps</a></li>
       <li><a href="https://binds.cjber.dev">Keybinds<span class="visually-hidden"> (opens on binds.cjber.dev)</span></a></li>
       <li><a href="https://wow.cjber.dev/">Addons</a></li>
     </ul>
   </nav>
 </header>
 
-<main class="wrap" id="main">
-  <noscript><p class="notice">These maps need JavaScript to draw the spawn points. The data is in <a href="../data/gathering.json">gathering.json</a>.</p></noscript>
-  <div class="tool-head">
-    <h1>Herb and ore maps</h1>
-    <p>Recorded open-world herb and ore spawn points in WoW: Forever, by zone and gathering skill. Choose a zone, then tick the nodes you want to find.</p>
-  </div>
+<main id="main">
+  <noscript><p class="notes">These maps need JavaScript to draw the spawn points. The data is in <a href="../data/gathering.json">gathering.json</a>.</p></noscript>
+  <div class="sheet">
+    <div class="sheet-index">
+      <h1>Herb and ore maps</h1>
+      <p class="error" id="load-error" role="alert" hidden></p>
+      <p id="loading">Loading maps and spawn points.</p>
 
-  <p class="notice" id="spawn-note">These are all possible spawn points in the Classic database, not the nodes that are up right now. Only some are up at any one time, and several nodes can share a spawn point, so the map shows where nodes can appear, not how many will be waiting.</p>
-
-  <p class="error" id="load-error" role="alert" hidden></p>
-  <p class="notice" id="loading">Loading maps and spawn data.</p>
-
-  <div id="app" hidden>
-    <div class="tool">
-      <div class="controls">
-        <section class="panel" aria-labelledby="controls-title">
-          <h2 id="controls-title">Map settings</h2>
-
-          <div class="field">
-            <label for="zone">Zone</label>
-            <select id="zone"></select>
-          </div>
-
-          <fieldset class="field">
-            <legend>Show</legend>
-            <div class="segmented">
-              <label><input type="radio" name="kind" value="herb"> Herbs</label>
-              <label><input type="radio" name="kind" value="ore"> Ore</label>
-              <label><input type="radio" name="kind" value="both"> Both</label>
-            </div>
-          </fieldset>
-
-          <div class="field-row">
-            <div class="field">
-              <label for="herb-skill">Herbalism skill</label>
-              <input id="herb-skill" type="number" min="1" max="300" step="1" inputmode="numeric">
-            </div>
-            <div class="field">
-              <label for="mining-skill">Mining skill</label>
-              <input id="mining-skill" type="number" min="1" max="300" step="1" inputmode="numeric">
-            </div>
-          </div>
-          <p class="hint">Set each skill to your own to hide nodes you cannot gather yet.</p>
-
-          <div class="field">
-            <label><input id="show-locked" type="checkbox"> Show nodes above my skill</label>
-          </div>
-        </section>
-      </div>
-
-      <section class="result" aria-labelledby="result-title">
-        <h2 class="visually-hidden" id="result-title">Spawn map and zone list</h2>
-        <div class="map-frame">
-          <canvas id="map" tabindex="0" aria-describedby="map-hint" aria-label="Spawn points map">A map of the possible spawn points in the chosen zone.</canvas>
+      <div id="app" hidden>
+        <div class="field">
+          <label for="zone">Zone</label>
+          <select id="zone"></select>
         </div>
-        <p class="hint" id="map-hint">Drag to pan, or use the arrow keys. Zoom with plus and minus, or the mouse wheel while the map is selected or Control is held. Round dots are herbs and diamonds are ore.</p>
-        <p class="visually-hidden" id="map-live" aria-live="polite"></p>
-        <div class="stat-row" id="summary" role="status" aria-live="polite"></div>
 
-        <section class="panel" aria-labelledby="nodes-title">
-          <h2 id="nodes-title">Nodes</h2>
-          <div class="node-tools">
-            <button class="button-quiet" id="tick-all" type="button">Tick all</button>
-            <button class="button-quiet" id="tick-none" type="button">Untick all</button>
-          </div>
-          <ul class="node-list" id="legend"></ul>
-        </section>
+        <fieldset class="field options">
+          <legend>Show</legend>
+          <label><input type="radio" name="kind" value="both"> Both</label>
+          <label><input type="radio" name="kind" value="herb"> Herbs</label>
+          <label><input type="radio" name="kind" value="ore"> Ore</label>
+        </fieldset>
 
-        <section class="where" aria-labelledby="where-title">
-          <h2 id="where-title">Where is...</h2>
-          <p>Choose a herb or vein to see every zone it spawns in, most spawn points first.</p>
+        <div class="field-pair">
           <div class="field">
-            <label for="where-node">Node</label>
-            <select id="where-node"></select>
+            <label for="herb-skill">Herbalism skill</label>
+            <input id="herb-skill" type="number" min="1" max="300" step="1" inputmode="numeric">
           </div>
-          <div id="where-result" aria-live="polite"></div>
-        </section>
+          <div class="field">
+            <label for="mining-skill">Mining skill</label>
+            <input id="mining-skill" type="number" min="1" max="300" step="1" inputmode="numeric">
+          </div>
+        </div>
+
+        <div class="field options">
+          <label><input id="show-locked" type="checkbox"> Show nodes above my skill</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-map">
+      <canvas id="map" tabindex="0" aria-describedby="map-hint" aria-label="Spawn points map">A map of the possible spawn points in the chosen zone.</canvas>
+      <p class="visually-hidden" id="map-live" aria-live="polite"></p>
+    </div>
+
+    <div class="sheet-result" id="results" hidden>
+      <section aria-labelledby="nodes-title">
+        <h2 id="nodes-title">Nodes in this zone</h2>
+        <p id="summary" role="status"></p>
+        <ul id="legend"></ul>
+        <div class="actions">
+          <button class="button-quiet" id="tick-all" type="button">Tick all</button>
+          <button class="button-quiet" id="tick-none" type="button">Untick all</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="where-title">
+        <h2 id="where-title">Find a herb or vein</h2>
+        <div class="field">
+          <label for="where-node">Herb or vein</label>
+          <select id="where-node"></select>
+        </div>
+        <div id="where-result" aria-live="polite"></div>
       </section>
     </div>
-
-    <div class="sources">
-      <h2>About the maps</h2>
-      <p>Spawn points come from the <a href="https://github.com/cmangos/classic-db">CMaNGOS Classic database</a> (GPL-3.0), with the starting zones' small nodes from <a href="https://github.com/cjber/gathering-guide-forever">Gathering Guide Forever</a>. Node names and skill requirements also come from Gathering Guide Forever, and zone boxes from <a href="https://github.com/cjber/shortest-path-forever">Shortest Path Forever</a>. Map images are drawn from the addons' own terrain data. The data is GPL-3.0: <a href="https://github.com/cjber/wow.cjber.dev/blob/main/peon/data/README.md">sources and licence</a>.</p>
-      <p id="missing-note" class="missing-note" hidden></p>
-    </div>
   </div>
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">What the points mean</h2>
+    <p>Each point is a place a node can spawn, taken from the Classic database. Only some are up at any one time, and several nodes can share a point, so the map cannot tell you how many are waiting.</p>
+    <p id="missing-note" hidden></p>
+    <p id="map-hint">Round dots are herbs and diamonds are ore. Drag the map to pan, or use the arrow keys. Plus and minus zoom, and so does the wheel once the map is selected or while you hold Control.</p>
+    <p>Spawn points come from the <a href="https://github.com/cmangos/classic-db">CMaNGOS Classic database</a>, with the starting zones' small nodes, node names and skill levels from <a href="https://github.com/cjber/gathering-guide-forever">Gathering Guide Forever</a>. Zone boxes and terrain come from <a href="https://github.com/cjber/shortest-path-forever">Shortest Path Forever</a>. All of it is under GPL-3.0. <a href="https://github.com/cjber/wow.cjber.dev/blob/main/peon/data/README.md">Sources and licence</a>.</p>
+  </section>
 </main>
 
 <footer class="site-foot">

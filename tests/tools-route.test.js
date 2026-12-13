@@ -385,28 +385,11 @@ test("Alliance routes never take a Horde flight", () => {
 
 test("the route page states its flight, walk and estimate assumptions", () => {
   const html = fs.readFileSync(pageHtml, "utf8");
-  const script = fs.readFileSync(pageScript, "utf8");
 
   assert.match(html, /every flight path is already unlocked/i);
-  assert.match(script, /Every flight path is assumed to be unlocked/);
-  assert.match(script, /measured along real paths/i);
-  assert.match(script, /straight line/i);
-  assert.match(script, /This is an estimate/);
-});
-
-test("the route page matches the tools chrome and the readable place fields", () => {
-  const html = fs.readFileSync(pageHtml, "utf8");
-  const script = fs.readFileSync(pageScript, "utf8");
-
-  assert.match(html, /<a class="site-brand" href="\.\.\/">.*Peon<\/a>/);
-  assert.match(html, /Tools by Cillian Berragan/);
-  assert.match(html, /This site is not affiliated with or endorsed by Blizzard Entertainment/);
-  assert.doesNotMatch(html, /fan project/);
-  assert.match(html, />Swap<\/button>/);
-  assert.match(html, /id="from-chosen"/);
-  assert.match(html, /id="to-chosen"/);
-  assert.doesNotMatch(script, /to \$\{name\}, about every/);
-  assert.match(script, /About every \$\{formatTime\(leg\.period\)\}; /);
+  assert.match(html, /Waits are averages/);
+  assert.match(html, /measured along real paths/i);
+  assert.match(html, /straight line/i);
 });
 
 test("the route page offers three worked examples", () => {

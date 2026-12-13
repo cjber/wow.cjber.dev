@@ -3,35 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Peon: free tools for WoW: Forever</title>
-<meta name="description" content="Four planners for World of Warcraft: Forever: journey times, profession levelling costs, gathering nodes on zone maps, and keybinds.">
+<title>Peon: maps and calculators for WoW: Forever</title>
+<meta name="description" content="Time a journey across Azeroth, cost a profession from 1 to 300, or find herb and ore spawn points by zone in World of Warcraft: Forever.">
 <link rel="canonical" href="https://peon.gg/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#14100b" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f6efe2" media="(prefers-color-scheme: light)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#b0bdbd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#23343a" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Peon">
-<meta property="og:title" content="Peon: free tools for WoW: Forever">
-<meta property="og:description" content="Four planners for World of Warcraft: Forever: journey times, profession levelling costs, gathering nodes on zone maps, and keybinds.">
+<meta property="og:title" content="Peon: maps and calculators for WoW: Forever">
+<meta property="og:description" content="Time a journey across Azeroth, cost a profession from 1 to 300, or find herb and ore spawn points by zone in World of Warcraft: Forever.">
 <meta property="og:url" content="https://peon.gg/">
 <meta property="og:image" content="https://peon.gg/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Peon pickaxe mark beside the words Peon, free tools for WoW: Forever, over a map of Azeroth">
+<meta property="og:image:alt" content="The Peon wordmark beside a terrain map of Kalimdor with a flight route drawn in red">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tools.css">
 </head>
 <body>
 <a class="skip-link" href="#tools">Skip to the tools</a>
 
 <header class="site-head">
-  <a class="site-brand" href="./"><img src="favicon.svg" alt="" width="26" height="26">Peon</a>
-  <nav aria-label="Tools">
+  <a class="site-brand" href="./" aria-current="page"><svg class="wordmark" viewBox="0 0 282 106" role="img" aria-label="Peon" fill="none" stroke="currentColor" stroke-width="12"><g class="wordmark-post"><circle cx="38" cy="38" r="26"/><path d="M12 38v68"/></g><path d="M81 38h52a26 26 0 1 0-7.6 18.4"/><circle cx="177" cy="38" r="26"/><path d="M222 70V38a26 26 0 0 1 52 0v32"/></svg></a>
+  <nav aria-label="Tools and addons">
     <ul>
-      <li><a href="./" aria-current="page">All tools</a></li>
       <li><a href="route/">Route planner</a></li>
       <li><a href="professions/">Professions</a></li>
       <li><a href="gathering/">Gathering maps</a></li>
@@ -41,54 +39,109 @@
   </nav>
 </header>
 
-<main class="wrap" id="tools">
-  <div class="tool-head">
-    <h1>Free tools for WoW: Forever</h1>
-    <p>Four planners for the journeys, professions and gathering routes in WoW: Forever. Each one runs in the browser with no account and no install, and keeps its plan in the address bar so you can share it.</p>
+<main id="tools">
+  <div class="sheet">
+    <div class="sheet-index">
+      <h1>Maps and calculators for WoW: Forever</h1>
+
+      <section class="entry">
+        <h2><a href="route/">Route planner</a></h2>
+        <p>Times a journey on foot, mounted, by flight path, boat, zeppelin or tram, counting the wait at each dock.</p>
+        <ul class="entry-links">
+          <li><a href="route/?from=taxi2&amp;to=taxi4&amp;faction=Alliance">Stormwind to Sentinel Hill</a></li>
+          <li><a href="route/?from=taxi6&amp;to=taxi32&amp;faction=Alliance">Ironforge to Theramore</a></li>
+          <li><a href="route/?from=taxi23&amp;to=taxi11&amp;faction=Horde">Orgrimmar to Undercity</a></li>
+        </ul>
+      </section>
+
+      <section class="entry">
+        <h2><a href="professions/">Profession calculator</a></h2>
+        <p>Finds the cheapest recipes between two skill levels, then lists the training and materials to buy.</p>
+        <ul class="entry-links is-inline">
+          <li><a href="professions/?p=alchemy">Alchemy</a></li>
+          <li><a href="professions/?p=blacksmithing">Blacksmithing</a></li>
+          <li><a href="professions/?p=cooking">Cooking</a></li>
+          <li><a href="professions/?p=enchanting">Enchanting</a></li>
+          <li><a href="professions/?p=engineering">Engineering</a></li>
+          <li><a href="professions/?p=first-aid">First Aid</a></li>
+          <li><a href="professions/?p=leatherworking">Leatherworking</a></li>
+          <li><a href="professions/?p=mining">Mining</a></li>
+          <li><a href="professions/?p=tailoring">Tailoring</a></li>
+        </ul>
+      </section>
+
+      <section class="entry">
+        <h2><a href="gathering/">Gathering maps</a></h2>
+        <p>Marks where each herb and vein can spawn. <a href="#zones">Choose a zone from the index</a>.</p>
+      </section>
+
+      <section class="entry">
+        <h2><a href="https://binds.cjber.dev">Keybind planner</a></h2>
+        <p>Shows which keys are free as you lay out your action bars, on binds.cjber.dev.</p>
+      </section>
+    </div>
+
+    <figure class="sheet-map">
+      <canvas id="home-map" aria-label="Map of Kalimdor">A map of Kalimdor.</canvas>
+      <figcaption class="map-bar" id="home-caption">Kalimdor</figcaption>
+    </figure>
   </div>
 
-  <ul class="tool-index">
-    <li>
-      <a class="tool-card" href="route/">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.8 17.2 10.2 13.2 9.2 9.2 17.2 6.8"/><circle cx="4.8" cy="19.2" r="1.9"/><circle cx="19.2" cy="4.8" r="1.9"/></svg>
-        <h2>Route planner</h2>
-        <p>How long a journey takes by foot, flight, boat, zeppelin, tram, lift or portal, including the wait for the next departure.</p>
-        <span class="tool-card-go">Plan a journey</span>
-      </a>
-    </li>
-    <li>
-      <a class="tool-card" href="professions/">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3h4"/><path d="M11 3v5.4l-4.3 7.3A2.6 2.6 0 0 0 9 20h6a2.6 2.6 0 0 0 2.3-4.3L13 8.4V3"/><path d="M8.4 14h7.2"/></svg>
-        <h2>Profession calculator</h2>
-        <p>What it costs to take a profession from one skill level to another, with the recipes, training and shopping it needs.</p>
-        <span class="tool-card-go">Work out the cost</span>
-      </a>
-    </li>
-    <li>
-      <a class="tool-card" href="gathering/">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6.6 9 4.5l6 2.1 5-2.1v12.9l-5 2.1-6-2.1-5 2.1z"/><path d="M9 4.5v12.9"/><path d="M15 6.6v12.9"/><circle cx="6.5" cy="13.2" r="0.85" fill="currentColor" stroke="none"/><circle cx="12" cy="9.8" r="0.85" fill="currentColor" stroke="none"/></svg>
-        <h2>Gathering maps</h2>
-        <p>Where the herbs and ore are in each zone, with the skill every node needs, on a map you can pan and zoom.</p>
-        <span class="tool-card-go">Open the maps</span>
-      </a>
-    </li>
-    <li>
-      <a class="tool-card" href="https://binds.cjber.dev">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="12" rx="2.4"/><path d="M7.5 10.3h.01M12 10.3h.01M16.5 10.3h.01"/><path d="M8.5 14.2h7"/></svg>
-        <h2>Keybind planner</h2>
-        <p>Which keys are still free, and how to lay action bars out so no two abilities share a key. It runs at binds.cjber.dev.</p>
-        <span class="tool-card-go">Plan keybinds</span>
-      </a>
-    </li>
-  </ul>
-
-  <section class="panel hub-addons" aria-labelledby="addons-title">
-    <h2 id="addons-title">Matching addons</h2>
-    <ul class="addon-links">
-      <li><a href="https://wow.cjber.dev/#shortest-path-forever">Shortest Path Forever</a> plans the same journeys in game, with live departure times.</li>
-      <li><a href="https://wow.cjber.dev/#skillup-forever">SkillUp Forever</a> shows each recipe's chance and cost in the Professions window.</li>
-      <li><a href="https://wow.cjber.dev/#adventure-guide-forever">Adventure Guide Forever</a> picks quests for your level and walks you between them.</li>
+  <section class="gazetteer" id="zones" aria-labelledby="zones-title">
+    <h2 id="zones-title">Herb and ore maps by zone</h2>
+    <h3>Eastern Kingdoms</h3>
+    <ul>
+      <li><a href="gathering/?z=1416">Alterac Mountains</a> <span>30-40</span></li>
+      <li><a href="gathering/?z=1417">Arathi Highlands</a> <span>30-40</span></li>
+      <li><a href="gathering/?z=1418">Badlands</a> <span>35-45</span></li>
+      <li><a href="gathering/?z=1419">Blasted Lands</a> <span>45-55</span></li>
+      <li><a href="gathering/?z=1428">Burning Steppes</a> <span>50-58</span></li>
+      <li><a href="gathering/?z=1430">Deadwind Pass</a> <span>55-60</span></li>
+      <li><a href="gathering/?z=1426">Dun Morogh</a> <span>1-10</span></li>
+      <li><a href="gathering/?z=1431">Duskwood</a> <span>18-30</span></li>
+      <li><a href="gathering/?z=1423">Eastern Plaguelands</a> <span>53-60</span></li>
+      <li><a href="gathering/?z=1429">Elwynn Forest</a> <span>1-10</span></li>
+      <li><a href="gathering/?z=1424">Hillsbrad Foothills</a> <span>20-30</span></li>
+      <li><a href="gathering/?z=1432">Loch Modan</a> <span>10-20</span></li>
+      <li><a href="gathering/?z=1433">Redridge Mountains</a> <span>15-25</span></li>
+      <li><a href="gathering/?z=1427">Searing Gorge</a> <span>45-50</span></li>
+      <li><a href="gathering/?z=1421">Silverpine Forest</a> <span>10-20</span></li>
+      <li><a href="gathering/?z=1434">Stranglethorn Vale</a> <span>30-45</span></li>
+      <li><a href="gathering/?z=1435">Swamp of Sorrows</a> <span>35-45</span></li>
+      <li><a href="gathering/?z=1425">The Hinterlands</a> <span>40-50</span></li>
+      <li><a href="gathering/?z=1420">Tirisfal Glades</a> <span>1-10</span></li>
+      <li><a href="gathering/?z=1458">Undercity</a></li>
+      <li><a href="gathering/?z=1422">Western Plaguelands</a> <span>51-58</span></li>
+      <li><a href="gathering/?z=1436">Westfall</a> <span>10-20</span></li>
+      <li><a href="gathering/?z=1437">Wetlands</a> <span>20-30</span></li>
     </ul>
+    <h3>Kalimdor</h3>
+    <ul>
+      <li><a href="gathering/?z=1440">Ashenvale</a> <span>18-30</span></li>
+      <li><a href="gathering/?z=1447">Azshara</a> <span>45-55</span></li>
+      <li><a href="gathering/?z=1439">Darkshore</a> <span>10-20</span></li>
+      <li><a href="gathering/?z=1443">Desolace</a> <span>30-40</span></li>
+      <li><a href="gathering/?z=1411">Durotar</a> <span>1-10</span></li>
+      <li><a href="gathering/?z=1445">Dustwallow Marsh</a> <span>35-45</span></li>
+      <li><a href="gathering/?z=1448">Felwood</a> <span>48-55</span></li>
+      <li><a href="gathering/?z=1444">Feralas</a> <span>40-50</span></li>
+      <li><a href="gathering/?z=1412">Mulgore</a> <span>1-10</span></li>
+      <li><a href="gathering/?z=1454">Orgrimmar</a></li>
+      <li><a href="gathering/?z=1451">Silithus</a> <span>55-60</span></li>
+      <li><a href="gathering/?z=1442">Stonetalon Mountains</a> <span>15-27</span></li>
+      <li><a href="gathering/?z=1446">Tanaris</a> <span>40-50</span></li>
+      <li><a href="gathering/?z=1438">Teldrassil</a> <span>1-10</span></li>
+      <li><a href="gathering/?z=1413">The Barrens</a> <span>10-25</span></li>
+      <li><a href="gathering/?z=1441">Thousand Needles</a> <span>25-35</span></li>
+      <li><a href="gathering/?z=1456">Thunder Bluff</a></li>
+      <li><a href="gathering/?z=1449">Un'Goro Crater</a> <span>48-55</span></li>
+      <li><a href="gathering/?z=1452">Winterspring</a> <span>53-60</span></li>
+    </ul>
+  </section>
+
+  <section class="notes" aria-labelledby="addons-title">
+    <h2 id="addons-title">The same data in game</h2>
+    <p><a href="https://wow.cjber.dev/#shortest-path-forever">Shortest Path Forever</a> plans these journeys from where you stand, with live departure times. <a href="https://wow.cjber.dev/#skillup-forever">SkillUp Forever</a> adds each recipe's chance and cost to the Professions window. <a href="https://wow.cjber.dev/#adventure-guide-forever">Adventure Guide Forever</a> picks quests for your level.</p>
   </section>
 </main>
 
@@ -96,5 +149,7 @@
   <p>Tools by Cillian Berragan. <a href="https://ko-fi.com/cjber">Support on Ko-fi</a>, <a href="https://discord.gg/FpHugGxRJY">join the Discord</a>, or <a href="https://github.com/cjber/wow.cjber.dev">read the source on GitHub</a>.</p>
   <p>World of Warcraft is a trademark of Blizzard Entertainment, Inc. This site is not affiliated with or endorsed by Blizzard Entertainment.</p>
 </footer>
+
+<script type="module" src="home.js"></script>
 </body>
 </html>

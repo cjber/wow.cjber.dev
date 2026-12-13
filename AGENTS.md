@@ -16,7 +16,8 @@ CI (`ci.yml`) runs `workflows` (actionlint, zizmor), `secrets` (gitleaks) and `t
 
 - Each page in `peon/<name>/` is static HTML with one module; its logic is in `peon/lib/`, free of the DOM and tested. The CSP allows no inline script, and URLs within the site are relative.
 - World coordinates are yards: x grows north, y grows west. `lib/map.js` turns them into map pixels.
-- A new page goes in `peon/index.html`, every tool page's nav and `peon/sitemap.xml`.
+- Before changing how a page looks or reads, load `.agents/skills/peon-brand/SKILL.md`: the identity, the rules against generated-looking design and copy, and the checks.
+- A new page goes in `peon/index.html`, every page's nav and `peon/sitemap.xml`. The home page also lists every gathering zone; a test compares it with the data.
 
 ## Standards
 

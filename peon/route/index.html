@@ -7,8 +7,9 @@
 <meta name="description" content="Plan a journey across Azeroth on foot, by flight path, boat, zeppelin, tram or portal, with the time each step takes and the waits in between.">
 <link rel="canonical" href="https://peon.gg/route/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#14100b" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f6efe2" media="(prefers-color-scheme: light)">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#b0bdbd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#23343a" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Peon">
 <meta property="og:title" content="Route planner: journey times across Azeroth">
@@ -17,59 +18,18 @@
 <meta property="og:image" content="https://peon.gg/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Peon pickaxe mark beside the words Peon, free tools for WoW: Forever, over a map of Azeroth">
+<meta property="og:image:alt" content="The Peon wordmark beside a terrain map of Kalimdor with a flight route drawn in red">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="preload" href="../fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../tools.css">
-<style>
-  #result-live,
-  #summary,
-  #steps {
-    display: grid;
-    gap: 12px;
-  }
-
-  #map-switch {
-    display: grid;
-    gap: 8px;
-  }
-
-  #map-switch:empty {
-    display: none;
-  }
-
-  .sources {
-    margin-top: clamp(20px, 4vw, 32px);
-  }
-
-  .step-title {
-    color: var(--ink);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-
-  .step-meta {
-    color: var(--faint);
-    font-size: 0.86rem;
-  }
-
-  .place-chosen {
-    color: var(--muted);
-    font-size: 0.9rem;
-    overflow-wrap: anywhere;
-  }
-</style>
 </head>
 <body>
 <a class="skip-link" href="#planner">Skip to the planner</a>
 
 <header class="site-head">
-  <a class="site-brand" href="../"><img src="../favicon.svg" alt="" width="26" height="26">Peon</a>
+  <a class="site-brand" href="../"><svg class="wordmark" viewBox="0 0 282 106" role="img" aria-label="Peon" fill="none" stroke="currentColor" stroke-width="12"><g class="wordmark-post"><circle cx="38" cy="38" r="26"/><path d="M12 38v68"/></g><path d="M81 38h52a26 26 0 1 0-7.6 18.4"/><circle cx="177" cy="38" r="26"/><path d="M222 70V38a26 26 0 0 1 52 0v32"/></svg></a>
   <nav aria-label="Tools and addons">
     <ul>
-      <li><a href="../">All tools</a></li>
       <li><a href="./" aria-current="page">Route planner</a></li>
       <li><a href="../professions/">Professions</a></li>
       <li><a href="../gathering/">Gathering maps</a></li>
@@ -79,86 +39,64 @@
   </nav>
 </header>
 
-<main class="wrap" id="planner">
-  <div class="tool-head">
-    <h1>Route planner</h1>
-    <p>Plan a journey across Azeroth and see how long it takes. The route can walk, fly, sail, ride the tram or step through a portal, and it accounts for the wait at each boat and zeppelin.</p>
-  </div>
+<main id="planner">
+  <div class="sheet">
+    <div class="sheet-index">
+      <h1>Route planner</h1>
 
-  <div class="tool">
-    <div class="controls">
-      <div class="panel">
-        <h2>Your journey</h2>
+      <div class="field">
+        <label for="from">From</label>
+        <input type="text" id="from" name="from" list="from-options" autocomplete="off" spellcheck="false" placeholder="Town, dock or flight master">
+        <datalist id="from-options"></datalist>
+      </div>
 
-        <div class="field">
-          <label for="from">From</label>
-          <input type="text" id="from" name="from" list="from-options" autocomplete="off" spellcheck="false" placeholder="Search places" aria-describedby="from-chosen">
-          <datalist id="from-options"></datalist>
-          <p class="place-chosen" id="from-chosen" hidden></p>
-        </div>
+      <div class="field">
+        <label for="to">To</label>
+        <input type="text" id="to" name="to" list="to-options" autocomplete="off" spellcheck="false" placeholder="Town, dock or flight master">
+        <datalist id="to-options"></datalist>
+      </div>
 
-        <div class="field">
-          <label for="to">To</label>
-          <input type="text" id="to" name="to" list="to-options" autocomplete="off" spellcheck="false" placeholder="Search places" aria-describedby="to-chosen">
-          <datalist id="to-options"></datalist>
-          <p class="place-chosen" id="to-chosen" hidden></p>
-        </div>
+      <fieldset class="field options">
+        <legend>Faction</legend>
+        <label><input type="radio" name="faction" value="Alliance" checked> Alliance</label>
+        <label><input type="radio" name="faction" value="Horde"> Horde</label>
+      </fieldset>
 
-        <fieldset class="field">
-          <legend>Faction</legend>
-          <div class="segmented">
-            <label><input type="radio" name="faction" value="Alliance" checked> Alliance</label>
-            <label><input type="radio" name="faction" value="Horde"> Horde</label>
-          </div>
-        </fieldset>
+      <fieldset class="field options">
+        <legend>Travel speed</legend>
+        <label><input type="radio" name="speed" value="7" checked> On foot</label>
+        <label><input type="radio" name="speed" value="11.2"> 60% mount</label>
+        <label><input type="radio" name="speed" value="14"> 100% mount</label>
+      </fieldset>
 
-        <fieldset class="field">
-          <legend>Travel speed</legend>
-          <div class="segmented">
-            <label><input type="radio" name="speed" value="7" checked> On foot</label>
-            <label><input type="radio" name="speed" value="11.2"> 60% mount</label>
-            <label><input type="radio" name="speed" value="14"> 100% mount</label>
-          </div>
-        </fieldset>
+      <div class="field options">
+        <label><input type="checkbox" id="flights" checked> Use flight paths</label>
+        <label><input type="checkbox" id="druid"> Use druid flight masters</label>
+      </div>
 
-        <div class="field-check">
-          <input type="checkbox" id="flights" checked>
-          <label for="flights">Use flight paths</label>
-        </div>
-        <p class="hint">Assumes every flight path is already unlocked.</p>
-
-        <div class="field-check">
-          <input type="checkbox" id="druid">
-          <label for="druid">Druid, to use class flight masters</label>
-        </div>
-
-        <div class="field-row">
-          <button class="button" type="button" id="plan">Plan route</button>
-          <button class="button-quiet" type="button" id="swap" aria-label="Swap start and end">Swap</button>
-        </div>
-
-        <p class="hint">Places of the other faction are left out of the list. Waits are averages, so the total is an estimate.</p>
+      <div class="actions">
+        <button class="button" type="button" id="plan">Plan route</button>
+        <button class="button-quiet" type="button" id="swap" aria-label="Swap start and end">Swap</button>
       </div>
     </div>
 
-    <div class="result">
-      <h2 class="visually-hidden">Your route</h2>
-      <div id="result-live" aria-live="polite">
-        <div id="summary"></div>
-        <div id="steps"></div>
-      </div>
-      <div id="map-switch"></div>
-      <div class="map-frame">
-        <canvas id="route-canvas" aria-describedby="map-hint" aria-label="Map of the planned route">A map of the planned route.</canvas>
-      </div>
-      <p class="hint" id="map-hint">The wheel zooms once the map is selected, or while you hold Control. Drag to pan, or use the arrow keys, plus and minus.</p>
+    <div class="sheet-result" id="summary" aria-live="polite"></div>
+
+    <div class="sheet-map">
+      <canvas id="route-canvas" aria-describedby="map-hint" aria-label="Map of the planned route">A map of the planned route.</canvas>
+      <div class="map-bar" id="map-switch"></div>
     </div>
+
+    <div class="sheet-result" id="steps"></div>
   </div>
 
-  <div class="sources">
-    <h2>About the times</h2>
-    <p>Flight times, boat and zeppelin timetables, and place positions come from the travel data behind <a href="https://github.com/cjber/shortest-path-forever">Shortest Path Forever</a>. Distances are in game yards. The data is GPL-3.0: <a href="https://github.com/cjber/wow.cjber.dev/blob/main/peon/data/README.md">sources and licence</a>.</p>
-  </div>
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">How the times are worked out</h2>
+    <p>The planner assumes every flight path is already unlocked. Waits are averages: boats, zeppelins, trams and lifts are taken to leave halfway through their timetable. Walking is measured along real paths, though the map draws each walk as a straight line.</p>
+    <p>Places belonging to the other faction are left out of the list. Distances are in game yards.</p>
+    <p id="map-hint">Drag the map to pan, or use the arrow keys. Plus and minus zoom, and so does the wheel once the map is selected or while you hold Control.</p>
+    <p>Flight times, timetables and positions come from the travel data behind <a href="https://github.com/cjber/shortest-path-forever">Shortest Path Forever</a>, under GPL-3.0. <a href="https://github.com/cjber/wow.cjber.dev/blob/main/peon/data/README.md">Sources and licence</a>.</p>
+  </section>
 </main>
 
 <footer class="site-foot">
