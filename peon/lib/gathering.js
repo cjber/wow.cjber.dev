@@ -5,7 +5,7 @@ export const MINING = 186;
 
 // Node IDs in the committed data are numeric and far enough apart that this spread never repeats.
 const GOLDEN_ANGLE = 137.508;
-const LIGHTNESS = [30, 36, 42];
+const LIGHTNESS = [58, 66, 74];
 const indexes = new WeakMap();
 
 export function nodeKind(node) {
@@ -31,7 +31,7 @@ export function nodeColours(nodes) {
   return new Map(nodes.map((node) => {
     const hue = (node.id * GOLDEN_ANGLE) % 360;
     const lightness = LIGHTNESS[Math.abs(node.id) % LIGHTNESS.length];
-    return [String(node.id), `hsl(${hue.toFixed(1)}, 62%, ${lightness}%)`];
+    return [String(node.id), `hsl(${hue.toFixed(1)}, 85%, ${lightness}%)`];
   }));
 }
 

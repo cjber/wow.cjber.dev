@@ -1,6 +1,6 @@
-import { loadData, formatTime, el } from "../lib/data.js";
-import { INK, PATH_STYLES, RED, createMap } from "../lib/map.js";
-import { planRoute, visiblePlaces } from "../lib/route.js";
+import { loadData, formatTime, el, glyph } from "../lib/data.js";
+import { createMap } from "../lib/map.js";
+import { placeLabels, planRoute } from "../lib/route.js";
 
 const SPEEDS = [7, 11.2, 14];
 
@@ -16,11 +16,12 @@ const toInput = document.querySelector("#to");
 const fromOptions = document.querySelector("#from-options");
 const toOptions = document.querySelector("#to-options");
 const factionInputs = document.querySelectorAll("input[name='faction']");
-const speedInputs = document.querySelectorAll("input[name='speed']");
+const speedInput = document.querySelector("#speed");
 const flightsInput = document.querySelector("#flights");
 const druidInput = document.querySelector("#druid");
 const planButton = document.querySelector("#plan");
 const swapButton = document.querySelector("#swap");
+const tool = document.querySelector("#tool");
 const summary = document.querySelector("#summary");
 const steps = document.querySelector("#steps");
 const mapSwitch = document.querySelector("#map-switch");
@@ -92,33 +93,17 @@ function writeQuery() {
 
 function syncControls() {
   for (const input of factionInputs) input.checked = input.value === state.faction;
-  for (const input of speedInputs) input.checked = Number(input.value) === state.speed;
+  speedInput.value = String(state.speed);
   flightsInput.checked = state.flights;
   druidInput.checked = state.druid;
 }
 
-// A name shared by two places gains its map's name, so a datalist pick is never ambiguous.
 function buildLabels() {
-  labels = new Map();
-  idLabels = new Map();
-  visibleById = new Map();
-
-  const visible = visiblePlaces(places, { faction: state.faction, druid: state.druid });
-  const counts = new Map();
-  for (const place of visible) counts.set(place.name, (counts.get(place.name) ?? 0) + 1);
-  visible.sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
-
-  const names = [];
-  for (const place of visible) {
-    const mapName = maps[place.map]?.name;
-    const label =
-      counts.get(place.name) > 1 && mapName ? `${place.name} (${mapName})` : place.name;
-    labels.set(label.toLowerCase(), place.id);
-    idLabels.set(place.id, label);
-    visibleById.set(place.id, place);
-    names.push(label);
-  }
-
+  const entries = placeLabels(places, maps, { faction: state.faction, druid: state.druid });
+  labels = new Map(entries.map(([label, place]) => [label.toLowerCase(), place.id]));
+  idLabels = new Map(entries.map(([label, place]) => [place.id, label]));
+  visibleById = new Map(entries.map(([, place]) => [place.id, place]));
+  const names = entries.map(([label]) => label);
   fillOptions(fromOptions, names);
   fillOptions(toOptions, names);
 }
@@ -134,8 +119,7 @@ function syncInputs() {
 
 function readControls() {
   state.faction = document.querySelector("input[name='faction']:checked")?.value ?? "Alliance";
-  const speed = Number(document.querySelector("input[name='speed']:checked")?.value);
-  state.speed = SPEEDS.includes(speed) ? speed : 7;
+  state.speed = Number(speedInput.value);
   state.flights = flightsInput.checked;
   state.druid = druidInput.checked;
 }
@@ -185,36 +169,27 @@ function stepMeta(leg) {
   return notes.join(", ");
 }
 
-// The whole journey as one bar, each leg as long as it takes and in its colour on the map.
-function journeyBar(result) {
-  const bar = el("div", { class: "journey", "aria-hidden": "true" });
-  for (const leg of result.legs) {
-    const part = el("span");
-    part.style.flexGrow = leg.seconds;
-    part.style.backgroundColor = PATH_STYLES[leg.mode].color;
-    bar.append(part);
-  }
-  return bar;
-}
-
 function renderSteps(result) {
   if (result.legs.length === 0) return;
-  const list = el("ol", { class: "strip" });
-  for (const leg of result.legs) {
+  const list = el("ol", { class: "steps" });
+  result.legs.forEach((leg, index) => {
     const meta = stepMeta(leg);
     list.append(
       el(
         "li",
-        { class: `is-${leg.mode}` },
-        el("span", { class: "strip-title", text: stepTitle(leg) }),
-        el("span", { class: "strip-time", text: formatTime(leg.seconds) }),
-        meta ? el("span", { class: "strip-meta", text: meta }) : null,
+        null,
+        el("span", { class: "step-number", "aria-hidden": "true", text: String(index + 1) }),
+        el("span", { class: "step-glyph" }, glyph(leg.mode)),
+        el(
+          "span",
+          null,
+          el("span", { class: "step-title", text: stepTitle(leg) }),
+          meta ? el("span", { class: "step-note", text: meta }) : null,
+        ),
+        el("span", { class: "step-time", text: formatTime(leg.seconds) }),
       ),
     );
-  }
-  list.append(
-    el("li", { class: "is-arrival" }, el("span", { class: "strip-title", text: `Arrive at ${placesById.get(state.to).name}` })),
-  );
+  });
   steps.append(list);
 }
 
@@ -288,8 +263,7 @@ function showPlaceMap(shown) {
       map: place.map,
       x: place.x,
       y: place.y,
-      color: INK,
-      shape: "start",
+      shape: "pin",
       name: mapName(place),
     })),
   );
@@ -309,20 +283,20 @@ function renderMap(result, fromPlace, toPlace) {
     if (!views.has(mapId)) views.set(mapId, { paths: [], markers: new Map(), points: [] });
     return views.get(mapId);
   };
-  const mark = (place, shape, colour) => {
+  const mark = (place, text) => {
     const view = viewFor(place.map);
     view.markers.set(place.id, {
       id: place.id,
       map: place.map,
       x: place.x,
       y: place.y,
-      color: colour,
-      shape,
+      shape: "pin",
+      text,
       name: mapName(place),
     });
     view.points.push(place.x, place.y);
   };
-  const markStop = (place) => {
+  const markStop = (place, text) => {
     const view = viewFor(place.map);
     if (view.markers.has(place.id)) return;
     view.markers.set(place.id, {
@@ -330,17 +304,18 @@ function renderMap(result, fromPlace, toPlace) {
       map: place.map,
       x: place.x,
       y: place.y,
-      color: INK,
-      shape: "ring",
+      shape: "pin",
+      text,
       label: place.name,
     });
     view.points.push(place.x, place.y);
   };
 
-  mark(fromPlace, "start", INK);
-  mark(toPlace, "cross", RED);
+  mark(fromPlace, "1");
+  mark(toPlace);
 
-  for (const leg of result.legs) {
+  // Each pin carries the number of the step that starts there.
+  for (const [index, leg] of result.legs.entries()) {
     const a = placesById.get(leg.from);
     const b = placesById.get(leg.to);
     if (!a || !b) continue;
@@ -349,10 +324,7 @@ function renderMap(result, fromPlace, toPlace) {
       view.paths.push({ map: a.map, points: leg.points, mode: leg.mode });
       view.points.push(...leg.points);
     }
-    if (a.map !== b.map || leg.mode !== "walk") {
-      markStop(a);
-      markStop(b);
-    }
+    markStop(a, String(index + 1));
   }
 
   map.setPaths([...views.values()].flatMap((view) => view.paths));
@@ -392,7 +364,10 @@ function renderMap(result, fromPlace, toPlace) {
     }
   };
 
-  if (usable.length > 1) {
+  if (usable.length === 1) {
+    mapSwitch.append(el("span", { class: "map-name", text: maps[usable[0]].name }));
+  } else {
+    mapSwitch.classList.add("seg");
     for (const mapId of usable) {
       mapSwitch.append(
         el("button", {
@@ -414,6 +389,8 @@ function render() {
   summary.replaceChildren();
   steps.replaceChildren();
   mapSwitch.replaceChildren();
+  mapSwitch.className = "map-bar";
+  tool.classList.remove("is-planned");
 
   if (!state.from || !state.to) {
     showPlaceMap([state.from, state.to].filter(Boolean).map((id) => placesById.get(id)));
@@ -462,12 +439,30 @@ function render() {
     if (parts.length > 0) notes.push(`Includes ${parts.join(" and ")}.`);
     if (result.estimated) notes.push("At least one leg's time is estimated.");
     summary.append(
-      // The inputs clip long names, so the heading gives both in full.
-      el("h2", { text: `${fromPlace.name} to ${toPlace.name}` }),
-      el("p", { class: "answer", text: formatTime(result.seconds) }),
+      el(
+        "div",
+        { class: "result-head" },
+        el("h2", { text: `${fromPlace.name} to ${toPlace.name}` }),
+        el("button", {
+          type: "button",
+          id: "change",
+          class: "link-button",
+          text: "Change",
+          click: () => {
+            tool.classList.remove("is-planned");
+            fromInput.focus();
+          },
+        }),
+      ),
+      el(
+        "p",
+        { class: "answer" },
+        formatTime(result.seconds),
+        el("small", { text: result.legs.length === 1 ? " 1 step" : ` ${result.legs.length} steps` }),
+      ),
     );
-    if (notes.length > 0) summary.append(el("p", { class: "answer-note", text: notes.join(" ") }));
-    summary.append(journeyBar(result));
+    tool.classList.add("is-planned");
+    if (notes.length > 0) summary.append(el("p", { class: "dim", text: notes.join(" ") }));
   }
 
   renderSteps(result);
@@ -478,7 +473,7 @@ planButton.addEventListener("click", () => {
   if (!ready) return;
   commitInputs();
   render();
-  // On a phone the answer is below the button.
+  // On a phone the answer is out of view.
   summary.scrollIntoView({ block: "nearest" });
 });
 
@@ -501,13 +496,11 @@ for (const input of factionInputs) {
   });
 }
 
-for (const input of speedInputs) {
-  input.addEventListener("change", () => {
-    if (!ready) return;
-    readControls();
-    render();
-  });
-}
+speedInput.addEventListener("change", () => {
+  if (!ready) return;
+  readControls();
+  render();
+});
 
 flightsInput.addEventListener("change", () => {
   if (!ready) return;

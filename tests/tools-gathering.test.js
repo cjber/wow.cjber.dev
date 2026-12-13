@@ -125,14 +125,14 @@ test("zonesForNode lists every zone by spawn count", () => {
   assert.deepEqual(zonesForNode(gathering, maps, "no such node"), []);
 });
 
-test("colours are stable, unique within a list, and dark enough for parchment", () => {
+test("colours are stable, unique within a list, and bright enough for the dark map", () => {
   const nodes = gathering.nodes;
   const first = nodeColours(nodes);
   const second = nodeColours([...nodes].reverse());
   assert.equal(first.size, nodes.length);
   for (const node of nodes) {
     assert.equal(first.get(String(node.id)), second.get(String(node.id)));
-    assert.match(first.get(String(node.id)), /^hsl\(\d+(\.\d)?, 62%, (30|36|42)%\)$/);
+    assert.match(first.get(String(node.id)), /^hsl\(\d+(\.\d)?, 85%, (58|66|74)%\)$/);
   }
   assert.equal(new Set(first.values()).size, nodes.length);
   assert.equal(nodeShape(gathering.nodes[0]), "diamond");

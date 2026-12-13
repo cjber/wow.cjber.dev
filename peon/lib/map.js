@@ -6,31 +6,26 @@ const WHEEL_RATE = 0.0015;
 const KEY_PAN = 60;
 const HIT_RADIUS = 12;
 const MARKER_RADIUS = 4.5;
-const START_RADIUS = 7;
-const FONT = '"IM Fell English", Georgia, serif';
-// The bare paper of the map images, so the canvas around an image reads as more of the same sheet.
-const GROUND = "#dcc690";
-export const INK = "#3a2211";
-export const RED = "#a32015";
-const SEA = "#1d4757";
-const PAPER = "#f6e8c4";
-const HALO = "rgba(246, 232, 196, 0.9)";
-
-// Where the compass lines of each map meet, as a share of its height and width from the north west.
-const COMPASS = { x: 0.9, y: 0.4 };
-const ROSE_RADIUS = 46;
-const ROSE_INSET = ROSE_RADIUS + 34;
-const ROSE_MIN_WIDTH = 480;
-const BEARING = "rgba(58, 34, 17, 0.26)";
+const PIN_RADIUS = 13;
+const TITLE_FONT = 'Grenze, Georgia, serif';
+const TEXT_FONT = '"Alegreya Sans", system-ui, sans-serif';
+// The open sea of the map images, so the canvas around an image reads as more of the same water.
+const GROUND = "#0f1b26";
+const CASING = "#0b0d10";
+const GOLD = "#f5c451";
+const PLACE = "#fff3d2";
+const LEVEL = "#ddd3bb";
+const SEA = "#7fd0f5";
+const TRACK = "#ffb27a";
 
 export const PATH_STYLES = {
-  walk: { color: INK, width: 3.5, dash: [0.1, 7] },
-  flight: { color: RED, width: 3.5, dash: [12, 8] },
-  boat: { color: SEA, width: 3.5, dash: [12, 8] },
-  zeppelin: { color: SEA, width: 3.5, dash: [12, 8] },
-  portal: { color: "#6a3d8f", width: 3, dash: null },
-  tram: { color: INK, width: 3.5, dash: [12, 8] },
-  lift: { color: INK, width: 3.5, dash: [12, 8] },
+  walk: { color: "#ffffff", width: 4, dash: [0.1, 8] },
+  flight: { color: GOLD, width: 4, dash: null },
+  boat: { color: SEA, width: 4, dash: [12, 8] },
+  zeppelin: { color: SEA, width: 4, dash: [12, 8] },
+  portal: { color: "#c79bff", width: 4, dash: null },
+  tram: { color: TRACK, width: 4, dash: [12, 8] },
+  lift: { color: TRACK, width: 4, dash: [12, 8] },
 };
 
 function clamp(value, min, max) {
@@ -207,8 +202,8 @@ export function createMap(canvas, maps, { onSelect } = {}) {
   }
 
   function drawMessage(message) {
-    context.fillStyle = INK;
-    context.font = `20px ${FONT}`;
+    context.fillStyle = LEVEL;
+    context.font = `500 18px ${TEXT_FONT}`;
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillText(message, width / 2, height / 2);
@@ -242,108 +237,59 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     );
   }
 
-  // The sixteen bearings an old chart rules across its seas, fixed to the map so they move with it.
-  function drawBearings(map) {
-    const centre = project(
-      view,
-      map.xMax - map.height * map.res * COMPASS.y,
-      map.yMax - map.width * map.res * COMPASS.x,
-      width,
-      height,
-    );
-    const reach = Math.hypot(centre.x, centre.y) + width + height;
-    context.beginPath();
-    for (let i = 0; i < 16; i += 1) {
-      const angle = (i * Math.PI) / 8;
-      context.moveTo(centre.x, centre.y);
-      context.lineTo(centre.x + Math.cos(angle) * reach, centre.y + Math.sin(angle) * reach);
-    }
-    context.lineWidth = 0.8;
-    context.strokeStyle = BEARING;
-    context.stroke();
-  }
-
-  function roseBox() {
-    const reach = ROSE_RADIUS + 26;
-    return { x: width - ROSE_INSET - reach, y: height - ROSE_INSET - reach, width: reach * 2, height: reach * 2 };
-  }
-
-  // North is always up, so the rose stays in its corner while the map moves beneath it.
-  function drawRose(x, y) {
-    const point = (angle, length) => [x + Math.sin(angle) * length, y - Math.cos(angle) * length];
-    context.lineWidth = 1.2;
-    context.lineJoin = "miter";
-    context.strokeStyle = INK;
-    for (const share of [0.62, 0.55]) {
-      context.beginPath();
-      context.arc(x, y, ROSE_RADIUS * share, 0, Math.PI * 2);
-      context.stroke();
-    }
-    for (const [turn, length, waist] of [[Math.PI / 4, 0.72, 0.21], [0, 1, 0.27]]) {
-      for (let i = 0; i < 4; i += 1) {
-        const angle = turn + (i * Math.PI) / 2;
-        for (const side of [-1, 1]) {
-          context.beginPath();
-          context.moveTo(x, y);
-          context.lineTo(...point(angle + (side * Math.PI) / 4, ROSE_RADIUS * waist));
-          context.lineTo(...point(angle, ROSE_RADIUS * length));
-          context.closePath();
-          context.fillStyle = side < 0 ? INK : PAPER;
-          context.fill();
-          context.stroke();
-        }
-      }
-    }
-    context.font = `20px ${FONT}`;
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    drawText("N", x, y - ROSE_RADIUS - 13);
-  }
-
-  function drawText(text, x, y) {
+  function drawText(text, x, y, colour) {
     context.lineJoin = "round";
     context.lineWidth = 4;
-    context.strokeStyle = HALO;
+    context.strokeStyle = CASING;
     context.strokeText(text, x, y);
-    context.fillStyle = INK;
+    context.fillStyle = colour;
     context.fillText(text, x, y);
   }
 
   function drawLabels(map) {
-    const placed = width >= ROSE_MIN_WIDTH ? [roseBox()] : [];
-    const place = (text, x, y) => {
-      const labelWidth = context.measureText(text).width;
-      const box = { x: x - labelWidth / 2 - 4, y: y - 11, width: labelWidth + 8, height: 22 };
+    const placed = [];
+    const place = (name, x, y, levels) => {
+      context.font = `600 21px ${TITLE_FONT}`;
+      const labelWidth = context.measureText(name).width;
+      const box = { x: x - labelWidth / 2 - 4, y: y - 12, width: labelWidth + 8, height: levels ? 42 : 24 };
       if (box.x < 2 || box.x + box.width > width - 2 || box.y < 2 || box.y + box.height > height - 2) return;
       if (placed.some((other) => overlaps(other, box))) return;
       placed.push(box);
-      drawText(text, x, y);
+      drawText(name, x, y, PLACE);
+      if (!levels) return;
+      context.font = `500 14px ${TEXT_FONT}`;
+      drawText(levels, x, y + 20, LEVEL);
     };
     context.textAlign = "center";
     context.textBaseline = "middle";
+    context.font = `600 21px ${TITLE_FONT}`;
 
     // A journey's ends are named first, so a zone's name gives way to them.
-    context.font = `20px ${FONT}`;
+    for (const marker of markers) {
+      if (marker.shape !== "pin" || String(marker.map) !== currentId) continue;
+      const point = project(view, marker.x, marker.y, width, height);
+      placed.push({ x: point.x - 15, y: point.y - 15, width: 30, height: 30 });
+    }
     for (const marker of markers) {
       if (!marker.name || String(marker.map) !== currentId) continue;
       const point = project(view, marker.x, marker.y, width, height);
-      placed.push({ x: point.x - 12, y: point.y - 12, width: 24, height: 24 });
       const half = context.measureText(marker.name).width / 2 + 8;
-      place(marker.name, clamp(point.x, half, Math.max(half, width - half)), point.y + 28);
+      place(marker.name, clamp(point.x, half, Math.max(half, width - half)), point.y + 30);
     }
 
     const zones = map.zones
       .map((zone) => ({
         name: zone.name,
+        levels: zone.low ? `${zone.low} to ${zone.high}` : "",
         point: project(view, (zone.minX + zone.maxX) / 2, (zone.minY + zone.maxY) / 2, width, height),
         zoneWidth: (zone.maxY - zone.minY) * view.scale,
         zoneHeight: (zone.maxX - zone.minX) * view.scale,
       }))
       .filter((zone) => zone.zoneWidth >= 28 && zone.zoneHeight >= 14)
       .sort((a, b) => b.zoneWidth * b.zoneHeight - a.zoneWidth * a.zoneHeight);
-    context.font = `italic 18px ${FONT}`;
-    for (const { name, point, zoneWidth } of zones) {
-      if (context.measureText(name).width <= zoneWidth * 0.9) place(name, point.x, point.y);
+    for (const { name, levels, point, zoneWidth } of zones) {
+      context.font = `600 21px ${TITLE_FONT}`;
+      if (context.measureText(name).width <= zoneWidth * 0.9) place(name, point.x, point.y, levels);
     }
   }
 
@@ -374,8 +320,8 @@ export function createMap(canvas, maps, { onSelect } = {}) {
 
       const style = PATH_STYLES[path.mode];
       context.setLineDash([]);
-      context.lineWidth = style.width + 3;
-      context.strokeStyle = HALO;
+      context.lineWidth = style.width + 4;
+      context.strokeStyle = CASING;
       tracePath(context, points);
       context.stroke();
       context.setLineDash(style.dash || []);
@@ -388,27 +334,40 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     context.restore();
   }
 
-  // The journey ends where the cross is.
-  function drawCross(point, color) {
-    context.beginPath();
-    context.moveTo(point.x - 10, point.y - 9);
-    context.lineTo(point.x + 10, point.y + 10);
-    context.moveTo(point.x + 10, point.y - 10);
-    context.lineTo(point.x - 9, point.y + 9);
-    context.lineCap = "round";
-    context.lineWidth = 10;
-    context.strokeStyle = PAPER;
-    context.stroke();
-    context.lineWidth = 5;
-    context.strokeStyle = color;
-    context.stroke();
+  // Numbered stops. The first of two that would touch is kept, so a route's ends come first in the list.
+  function drawPins() {
+    const drawn = [];
+    for (const marker of markers) {
+      if (marker.shape !== "pin" || String(marker.map) !== currentId) continue;
+      const point = project(view, marker.x, marker.y, width, height);
+      if (drawn.some((other) => Math.hypot(other.x - point.x, other.y - point.y) < PIN_RADIUS * 1.6)) continue;
+      drawn.push(point);
+      context.beginPath();
+      context.arc(point.x, point.y, PIN_RADIUS - 1, 0, Math.PI * 2);
+      context.lineWidth = 5;
+      context.strokeStyle = CASING;
+      context.stroke();
+      context.fillStyle = marker.text ? "#12151a" : GOLD;
+      context.fill();
+      context.lineWidth = 2;
+      context.strokeStyle = GOLD;
+      context.stroke();
+      if (marker.text) {
+        context.font = `700 15px ${TEXT_FONT}`;
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillStyle = GOLD;
+        context.fillText(marker.text, point.x, point.y + 1);
+      } else {
+        context.beginPath();
+        context.arc(point.x, point.y, 4, 0, Math.PI * 2);
+        context.fillStyle = CASING;
+        context.fill();
+      }
+    }
   }
 
   function drawMarkerGroup(group) {
-    if (group.shape === "cross") {
-      for (const point of group.points) drawCross(point, group.color);
-      return;
-    }
     context.beginPath();
     for (const point of group.points) {
       if (group.shape === "diamond") {
@@ -418,22 +377,13 @@ export function createMap(canvas, maps, { onSelect } = {}) {
         context.lineTo(point.x - 5.5, point.y);
         context.closePath();
       } else {
-        const radius = group.shape === "start" ? START_RADIUS : MARKER_RADIUS;
-        context.moveTo(point.x + radius, point.y);
-        context.arc(point.x, point.y, radius, 0, Math.PI * 2);
+        context.moveTo(point.x + MARKER_RADIUS, point.y);
+        context.arc(point.x, point.y, MARKER_RADIUS, 0, Math.PI * 2);
       }
-    }
-    if (group.shape === "ring" || group.shape === "start") {
-      context.fillStyle = PAPER;
-      context.fill();
-      context.lineWidth = group.shape === "start" ? 4 : 2.5;
-      context.strokeStyle = group.color;
-      context.stroke();
-      return;
     }
     // Halo before fill, so crowded markers merge into one halo instead of hiding each other.
     context.lineWidth = 3;
-    context.strokeStyle = PAPER;
+    context.strokeStyle = CASING;
     context.stroke();
     context.fillStyle = group.color;
     context.fill();
@@ -442,7 +392,7 @@ export function createMap(canvas, maps, { onSelect } = {}) {
   function drawMarkers() {
     const groups = new Map();
     for (const marker of markers) {
-      if (String(marker.map) !== currentId) continue;
+      if (marker.shape === "pin" || String(marker.map) !== currentId) continue;
       const point = project(view, marker.x, marker.y, width, height);
       if (point.x < -16 || point.x > width + 16 || point.y < -16 || point.y > height + 16) continue;
       const key = `${marker.shape} ${marker.color}`;
@@ -463,14 +413,14 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     context.beginPath();
     context.arc(point.x, point.y, MARKER_RADIUS + 4.5, 0, Math.PI * 2);
     context.lineWidth = 5;
-    context.strokeStyle = PAPER;
+    context.strokeStyle = CASING;
     context.stroke();
     context.lineWidth = 2.5;
-    context.strokeStyle = INK;
+    context.strokeStyle = "#ffffff";
     context.stroke();
     if (!hover.label) return;
 
-    context.font = `18px ${FONT}`;
+    context.font = `500 16px ${TEXT_FONT}`;
     context.textAlign = "left";
     context.textBaseline = "middle";
     const padding = 9;
@@ -488,9 +438,12 @@ export function createMap(canvas, maps, { onSelect } = {}) {
       text = `${text}...`;
     }
 
-    context.fillStyle = INK;
+    context.fillStyle = CASING;
     context.fillRect(boxX, boxY, boxWidth, boxHeight);
-    context.fillStyle = PAPER;
+    context.lineWidth = 1;
+    context.strokeStyle = "#59636f";
+    context.strokeRect(boxX + 0.5, boxY + 0.5, boxWidth - 1, boxHeight - 1);
+    context.fillStyle = PLACE;
     context.fillText(text, boxX + padding, boxY + boxHeight / 2 + 1);
   }
 
@@ -519,12 +472,11 @@ export function createMap(canvas, maps, { onSelect } = {}) {
     context.beginPath();
     context.rect(0, 0, width, height);
     context.clip();
-    drawBearings(map);
     drawPaths();
     drawMarkers();
+    drawPins();
     // Labels sit above the markers: a spawn map can put dozens of markers over a zone centre.
     drawLabels(map);
-    if (width >= ROSE_MIN_WIDTH) drawRose(width - ROSE_INSET, height - ROSE_INSET);
     drawHover();
     context.restore();
   }
@@ -797,9 +749,9 @@ export function createMap(canvas, maps, { onSelect } = {}) {
   canvas.addEventListener("keydown", onKeyDown);
   window.addEventListener("resize", invalidate);
   new ResizeObserver(invalidate).observe(canvas);
-  // Only the canvas uses the italic, so nothing else asks the browser for it.
+  // Canvas text does not wait for a font, so draw again once both are in.
   const { fonts } = canvas.ownerDocument;
-  Promise.all([fonts.load(`20px ${FONT}`), fonts.load(`italic 18px ${FONT}`)]).then(invalidate, () => {});
+  Promise.all([fonts.load(`600 21px ${TITLE_FONT}`), fonts.load(`500 14px ${TEXT_FONT}`)]).then(invalidate, () => {});
 
   invalidate();
 

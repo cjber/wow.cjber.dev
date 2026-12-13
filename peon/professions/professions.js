@@ -1,6 +1,7 @@
 // Profession calculator page: loads professions.json and one profession file, then renders the plan.
 
-import { el, formatMoney, loadData } from "../lib/data.js";
+import { el, formatMoney, loadData, money, slot } from "../lib/data.js";
+import { PROFESSION_GLYPHS, itemGlyph } from "../lib/items.js";
 import { parseCopper, planProfession, skillRange } from "../lib/profession.js";
 
 const PRICE_PREFIX = "wow-tools-price-";
@@ -10,11 +11,13 @@ const KIND_LABELS = {
   trainer: "Trainer",
   vendor: "Vendor",
   drop: "Drop",
+  known: "Already known",
   unknown: "Unknown source",
   rank: "Trainer",
 };
 const NO_RECIPE = "No planned point has a recipe you can use. Try another profession, a wider skill range, or more recipe sources.";
-const COLOUR_LABELS = { orange: "Orange", yellow: "Yellow", green: "Green" };
+const COLOURS = { orange: "Always skills up", yellow: "Often", green: "Rarely" };
+const SHORT_LIST = 12;
 const PRICE_SOURCES = {
   yours: "your price",
   vendor: "vendor price",
@@ -23,7 +26,9 @@ const PRICE_SOURCES = {
 
 const elements = {
   form: document.getElementById("controls"),
-  profession: document.getElementById("profession"),
+  professions: document.getElementById("professions"),
+  title: document.getElementById("title"),
+  titleSlot: document.getElementById("title-slot"),
   from: document.getElementById("from"),
   to: document.getElementById("to"),
   sell: document.getElementById("sell"),
@@ -46,6 +51,7 @@ const professionCache = new Map();
 let loadToken = 0;
 let rendered = Promise.resolve();
 let copyText = "";
+let showAllItems = false;
 
 init();
 
@@ -59,15 +65,22 @@ async function init() {
     return;
   }
   professions = index.professions;
-  for (const entry of professions) {
-    const option = el("option", { text: `${entry.name} (${entry.recipes} recipes)` });
-    option.value = entry.slug;
-    elements.profession.append(option);
-  }
   if (!professions.some((entry) => entry.slug === state.slug)) state.slug = professions[0].slug;
-  elements.profession.value = state.slug;
+  elements.professions.append(
+    ...professions.map(({ slug, name }) =>
+      el(
+        "label",
+        null,
+        el("input", { type: "radio", name: "p", value: slug, checked: slug === state.slug }),
+        slot(PROFESSION_GLYPHS[slug], "small"),
+        name,
+      ),
+    ),
+  );
+  // On a phone the row of professions scrolls sideways.
+  elements.form.querySelector(":checked").parentElement.scrollIntoView({ block: "nearest", inline: "center" });
   syncControls();
-  for (const control of [elements.profession, elements.from, elements.to, elements.sell, ...elements.sources]) {
+  for (const control of [elements.from, elements.to, elements.sell, ...elements.sources]) {
     control.disabled = false;
   }
   bindControls();
@@ -79,7 +92,7 @@ function bindControls() {
     event.preventDefault();
     update();
   });
-  for (const input of [elements.profession, elements.from, elements.to, elements.sell, ...elements.sources]) {
+  for (const input of [elements.professions, elements.from, elements.to, elements.sell, ...elements.sources]) {
     input.addEventListener("change", update);
   }
 }
@@ -114,7 +127,7 @@ function syncControls() {
 }
 
 function readControls() {
-  state.slug = elements.profession.value;
+  state.slug = elements.form.elements.p.value;
   Object.assign(state, skillRange(elements.from.value, elements.to.value));
   state.sell = elements.sell.checked;
   state.sources = new Set(elements.sources.filter((input) => input.checked).map((input) => input.value));
@@ -150,6 +163,8 @@ async function refresh() {
     sources,
   });
   elements.result.removeAttribute("aria-busy");
+  elements.title.textContent = `${entry.name}, ${state.from} to ${state.to}`;
+  elements.titleSlot.replaceChildren(slot(PROFESSION_GLYPHS[entry.slug], "large"));
   render(plan, entry, data);
 }
 
@@ -161,7 +176,8 @@ async function loadProfession(slug) {
 }
 
 function render(plan, entry, data) {
-  const children = [];
+  const main = [];
+  const side = [];
   const priceInputs = new Map();
   const focusId = document.activeElement?.id;
   const focusItem = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.item : null;
@@ -169,9 +185,10 @@ function render(plan, entry, data) {
   function priceField(id, name, noteText, unit) {
     const key = String(id);
     const noteId = "price-note-" + key;
-    const note = el("span", { class: "price-source", id: noteId, text: noteText });
+    const note = el("span", { class: "visually-hidden", id: noteId, text: noteText });
     const input = el("input", {
       type: "text",
+      class: "price-input",
       "aria-label": "Price for " + name,
       "aria-describedby": noteId,
       placeholder: unit === null ? "Unknown" : formatMoney(unit),
@@ -182,7 +199,7 @@ function render(plan, entry, data) {
     if (Object.hasOwn(state.prices, key)) input.value = formatMoney(state.prices[key]);
     input.addEventListener("change", () => changePrice(id, input, note));
     priceInputs.set(key, input);
-    return el("span", { class: "price-cell" }, input, note);
+    return [input, note];
   }
 
   const points = plan.steps.reduce((sum, step) => sum + (step.to - step.from), 0);
@@ -213,105 +230,103 @@ function render(plan, entry, data) {
   if (unknownFees) notes.push("Some training fees are unknown, so the total leaves them out. The training list marks them.");
   if (state.sell) notes.push("Crafts are valued at what a vendor pays. One that is used again later is charged back at that value.");
 
-  if (plan.steps.length === 0) {
-    children.push(el("p", { text: NO_RECIPE }));
-  } else {
-    children.push(
-      el(
-        "section",
-        { "aria-label": "Total cost" },
-        el("p", { class: "answer", text: formatMoney(plan.total) }),
-        ...notes.map((text) => el("p", { class: "answer-note", text })),
-        el("p", {
-          class: "answer-note",
-          text: `The total covers ${points} skill ${points === 1 ? "point" : "points"} and about ${formatCrafts(crafts)}, training included.`,
-        }),
-      ),
-    );
-
+  if (plan.steps.length > 0) {
     const groups = [];
     for (const step of plan.steps) {
-      const colour = colourAt(step.recipe.thresholds, step.from);
       const last = groups[groups.length - 1];
       if (last && last.recipe.id === step.recipe.id && last.to === step.from) {
         last.to = step.to;
         last.crafts += step.crafts;
         last.cost += step.cost;
-        if (last.colours[last.colours.length - 1] !== colour) last.colours.push(colour);
       } else {
-        groups.push({
-          recipe: step.recipe,
-          from: step.from,
-          to: step.to,
-          crafts: step.crafts,
-          cost: step.cost,
-          colours: [colour],
-        });
+        groups.push({ recipe: step.recipe, from: step.from, to: step.to, crafts: step.crafts, cost: step.cost });
       }
     }
-    const rows = groups.map((group) => [
-      el("td", { class: "is-nowrap", text: group.from + " to " + group.to }),
-      el(
-        "th",
-        { scope: "row" },
-        el(
-          "span",
-          { class: "difficulty-run", role: "img", "aria-label": group.colours.join(", then ") },
-          group.colours.map((colour) => el("span", { class: "difficulty is-" + colour, title: COLOUR_LABELS[colour] })),
-        ),
-        group.recipe.name,
-      ),
-      el("td", { class: "num", text: formatCount(group.crafts) }),
-      el("td", { class: "num is-nowrap", text: formatMoney(group.cost) }),
+    main.push(skillBar(groups));
+    const rows = groups.map(({ recipe, from, to, crafts, cost }) => [
+      cell("Skill", "skill-span is-full", el("b", { text: from }), " to ", el("b", { text: to })),
+      cell("Craft", "is-full", item(data, recipe.output?.[0], recipe.name)),
+      cell("Times", "number", formatCount(crafts)),
+      cell("Materials", "is-full is-last", materials(data, recipe, crafts)),
+      cell("Recipe", "", KIND_LABELS[recipe.learn.kind]),
+      cell("Cost", "number", money(cost)),
     ]);
-    children.push(
-      section("steps", "What to craft", el("p", { text: "The squares are the colours a recipe passes through as you craft it." }), table([["Skill"], ["Recipe"], ["Crafts", "num"], ["Cost", "num"]], rows)),
+    main.push(
+      section(
+        "steps",
+        "What to craft",
+        `${formatCrafts(crafts)} for ${points} skill ${points === 1 ? "point" : "points"}`,
+        table([["Skill"], ["Craft"], ["Times", "number"], ["Materials"], ["Recipe"], ["Cost", "number"]], rows),
+      ),
     );
   }
 
   if (plan.intermediate.length > 0) {
-    const rows = plan.intermediate.map((item) => [
-      el("th", { scope: "row", text: item.recipe.name }),
-      el("td", { class: "num", text: formatCount(item.crafts) }),
+    const rows = plan.intermediate.map((part) => [
+      cell("Part", "is-full", item(data, part.recipe.output?.[0], part.recipe.name)),
+      cell("Materials", "", materials(data, part.recipe, part.crafts)),
+      cell("Times", "number", formatCount(part.crafts)),
     ]);
-    children.push(
-      section("intermediate", "Parts to make first", table([["Recipe"], ["Crafts", "num"]], rows)),
+    main.push(
+      section("intermediate", "Parts to make first", null, table([["Part"], ["Materials"], ["Times", "number"]], rows)),
     );
   }
 
   if (plan.training.length > 0) {
     const rows = plan.training.map((item) => [
-      el("th", { scope: "row", text: item.name }),
-      el("td", { text: KIND_LABELS[item.kind] + (item.kind === "rank" && item.level > 0 ? ", from level " + item.level : "") }),
-      el("td", { class: "num is-nowrap", text: feeText(item) }),
+      cell("Name", "is-full", item.name),
+      cell("Learn from", "", KIND_LABELS[item.kind] + (item.kind === "rank" && item.level > 0 ? ", from level " + item.level : "")),
+      cell("Fee", "number", feeText(item)),
     ]);
-    children.push(section("training", "Training", table([["Name"], ["Learn from"], ["Fee", "num"]], rows)));
+    main.push(section("training", "Training", null, table([["Name"], ["Learn from"], ["Fee", "number"]], rows)));
   }
 
   if (plan.shopping.length > 0) {
     const rows = plan.shopping.map((row) => {
       const name = itemName(data, row.item);
       return [
-        el("th", { scope: "row", text: name }),
-        el("td", { class: "num", text: formatCount(row.quantity) }),
-        el("td", {}, priceField(row.item, name, PRICE_SOURCES[row.source] ?? "", row.unit)),
-        el("td", { class: "num is-nowrap", text: row.total === null ? "Unknown" : formatMoney(row.total) }),
+        cell("Item", "is-full", item(data, row.item, name, PRICE_SOURCES[row.source] ?? "no price known")),
+        cell("Need", "number", formatCount(row.quantity)),
+        cell("Price each", "number", priceField(row.item, name, PRICE_SOURCES[row.source] ?? "", row.unit)),
+        cell("Total", "number", row.total === null ? "Unknown" : money(row.total)),
       ];
     });
 
-    const copy = el("button", { class: "button", type: "button", text: "Copy shopping list" });
+    const copy = el("button", { class: "button-quiet", type: "button", text: "Copy shopping list" });
     copy.id = "copy-shopping";
     // Keep focus in a price field until the click: committing a price redraws the plan and this button.
     copy.addEventListener("mousedown", (event) => event.preventDefault());
     copy.addEventListener("click", copyShopping);
     copyText = textFor(plan, entry, data);
-    children.push(
+    const list = table([["Item"], ["Need", "number"], ["Price each", "number"], ["Total", "number"]], rows);
+    const more = [...list.querySelectorAll("tbody tr")].slice(SHORT_LIST);
+    for (const row of more) row.hidden = !showAllItems;
+    const showAll =
+      more.length > 0 && !showAllItems
+        ? el("button", {
+            class: "button-quiet",
+            type: "button",
+            text: `Show all ${rows.length} items`,
+            click: (event) => {
+              showAllItems = true;
+              for (const row of more) row.hidden = false;
+              event.currentTarget.remove();
+              more[0].querySelector("input").focus();
+            },
+          })
+        : null;
+    side.push(
       section(
         "shopping",
         "Shopping list",
-        el("p", { text: "Type a price as 1g 20s 5c, or in copper. Your prices stay in this browser." }),
-        table([["Item"], ["Quantity", "num"], ["Price each"], ["Total", "num"]], rows),
-        el("div", { class: "actions" }, copy),
+        null,
+        list,
+        el(
+          "div",
+          { class: "panel-body" },
+          el("div", { class: "field-row" }, showAll, copy),
+          el("p", { class: "dim", text: "Type a price as 1g 20s 5c, or in copper. Your prices stay in this browser." }),
+        ),
       ),
     );
   }
@@ -329,7 +344,7 @@ function render(plan, entry, data) {
       .sort((a, b) => itemName(data, a).localeCompare(itemName(data, b)));
     const rows = unused.map((id) => {
       const name = itemName(data, id);
-      return [el("th", { scope: "row", text: name }), el("td", {}, priceField(id, name, "not in this plan", null))];
+      return [cell("Item", "", item(data, id, name)), cell("Price each", "number", priceField(id, name, "not in this plan", null))];
     });
     const clear = el("button", { class: "button-quiet", type: "button", id: "clear-prices", text: "Clear my prices" });
     clear.addEventListener("click", () => {
@@ -339,38 +354,141 @@ function render(plan, entry, data) {
       }
       update();
     });
-    children.push(
+    side.push(
       section(
         "saved-prices",
         "Your prices",
+        null,
         unused.length > 0
-          ? table([["Item"], ["Price each"]], rows)
-          : el("p", { text: "Every price you saved is in the shopping list." }),
-        el("div", { class: "actions" }, clear),
+          ? table([["Item"], ["Price each", "number"]], rows)
+          : null,
+        el(
+          "div",
+          { class: "panel-body" },
+          unused.length === 0 ? el("p", { text: "Every price you saved is in the shopping list." }) : null,
+          clear,
+        ),
       ),
     );
   }
 
-  elements.result.replaceChildren(...children);
+  document.getElementById("total")?.remove();
+  if (plan.steps.length === 0) {
+    elements.result.replaceChildren(el("p", { text: NO_RECIPE }), ...side);
+  } else {
+    elements.form.lastElementChild.append(
+      el(
+        "p",
+        { class: "total", id: "total" },
+        el("span", { class: "label", text: plan.training.length > 0 ? "Total, with training" : "Total" }),
+        money(plan.total),
+      ),
+    );
+    if (notes.length > 0) {
+      side.push(
+        section("total-notes", "About this total", null, el("div", { class: "panel-body" }, notes.map((text) => el("p", { text })))),
+      );
+    }
+    const [bar, ...panels] = main;
+    elements.result.replaceChildren(
+      bar,
+      el("div", { class: "columns" }, el("div", { class: "column" }, panels), el("div", { class: "column" }, side)),
+    );
+  }
   elements.status.textContent = plan.steps.length === 0 ? NO_RECIPE : "Total cost " + formatMoney(plan.total);
   if (focusItem && priceInputs.has(focusItem)) priceInputs.get(focusItem).focus();
   else if (focusId) document.getElementById(focusId)?.focus();
 }
 
-function table(columns, rows) {
+// One bar for the whole range: a segment for each colour a recipe passes through, a divider at each new recipe.
+function skillBar(groups) {
+  const span = state.to - state.from;
+  const segments = [];
+  let reached = state.from;
+  const add = (from, to, name) => {
+    const segment = el("span", { class: name });
+    segment.style.width = `${((to - from) / span) * 100}%`;
+    segments.push(segment);
+  };
+  for (const { recipe, from, to } of groups) {
+    if (from > reached) add(reached, from, "is-start");
+    let start = from;
+    for (let skill = from; skill < to; skill++) {
+      const colour = colourAt(recipe.thresholds, skill);
+      if (skill + 1 < to && colourAt(recipe.thresholds, skill + 1) === colour) continue;
+      add(start, skill + 1, `is-${colour}${start === from ? " is-start" : ""}`);
+      start = skill + 1;
+    }
+    reached = to;
+  }
   return el(
-    "table",
-    { class: "data-table" },
-    el("thead", {}, el("tr", {}, columns.map(([text, name]) => el("th", { scope: "col", class: name, text })))),
-    el("tbody", {}, rows.map((cells) => el("tr", {}, cells))),
+    "div",
+    null,
+    el("div", { class: "skill-bar", "aria-hidden": "true" }, segments),
+    el(
+      "div",
+      { class: "skill-ends" },
+      el("span", { text: state.from }),
+      el(
+        "ul",
+        { class: "legend", "aria-label": "Colours in the bar" },
+        Object.entries(COLOURS).map(([colour, label]) => el("li", null, el("i", { class: "is-" + colour }), label)),
+      ),
+      el("span", { text: state.to }),
+    ),
   );
 }
 
-function section(key, title, ...content) {
+// An item's icon and name; a recipe that makes no item, such as an enchant, shows the profession's icon.
+function item(data, id, name, note) {
+  const entry = data.items[String(id)];
+  return el(
+    "span",
+    { class: "item is-strong" },
+    slot(entry ? itemGlyph(entry.class) : PROFESSION_GLYPHS[state.slug]),
+    el("span", { class: "quality-" + (entry?.quality ?? 1) }, name, note ? el("small", { text: note }) : null),
+  );
+}
+
+function materials(data, recipe, crafts) {
+  return el(
+    "ul",
+    { class: "materials" },
+    recipe.reagents.map(([id, count]) =>
+      el(
+        "li",
+        null,
+        slot(itemGlyph(data.items[String(id)].class), "small"),
+        formatCount(Math.ceil(crafts - 1e-9) * count),
+        el("span", { class: "tip", text: " " + itemName(data, id) }),
+      ),
+    ),
+  );
+}
+
+// On a phone the column headings are hidden and each cell shows its own label.
+function cell(label, name, ...content) {
+  return el("td", { class: name, dataset: { label } }, content);
+}
+
+function table(columns, rows) {
+  return el(
+    "div",
+    { class: "table-scroll" },
+    el(
+      "table",
+      { class: "is-stacked" },
+      el("thead", {}, el("tr", {}, columns.map(([text, name]) => el("th", { scope: "col", class: name, text })))),
+      el("tbody", {}, rows.map((cells) => el("tr", {}, cells))),
+    ),
+  );
+}
+
+function section(key, title, note, ...content) {
   return el(
     "section",
-    { "aria-labelledby": key + "-title" },
-    el("h2", { id: key + "-title", text: title }),
+    { class: "panel", "aria-labelledby": key + "-title" },
+    el("div", { class: "panel-head" }, el("h2", { id: key + "-title", text: title }), note ? el("p", { text: note }) : null),
     ...content,
   );
 }
@@ -388,7 +506,7 @@ function changePrice(item, input, note) {
   if (copper === null) {
     input.setAttribute("aria-invalid", "true");
     note.textContent = "Use copper, or 1g 20s 5c.";
-    note.classList.add("is-error");
+    note.className = "error";
     return;
   }
   input.removeAttribute("aria-invalid");
@@ -491,7 +609,7 @@ function formatCrafts(crafts) {
 
 function feeText(item) {
   if (item.kind === "rank" && item.fee === 0) return "Free";
-  return item.fee === null ? "Fee unknown" : formatMoney(item.fee);
+  return item.fee === null ? "Fee unknown" : money(item.fee);
 }
 
 function colourAt(thresholds, skill) {

@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://peon.gg/gathering/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#ead9aa">
+<meta name="theme-color" content="#0b0d10">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Peon">
 <meta property="og:title" content="Herb and ore maps for WoW: Forever | Peon">
@@ -17,50 +17,47 @@
 <meta property="og:image" content="https://peon.gg/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The name Peon in blackletter beside an old map of Kalimdor, with a flight route dashed in red">
+<meta property="og:image:alt" content="The peon.gg home page: a map of the Barrens with the flight from Thunder Bluff to Orgrimmar drawn in gold, beside a route form">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="../fonts/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/grenze.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/alegreya-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../tools.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the maps</a>
 
 <header class="site-head">
-  <a class="site-brand" href="../">Peon</a>
-  <nav aria-label="Tools and addons">
+  <a class="site-brand" href="../">peon<span>.gg</span></a>
+  <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
+  <nav id="site-nav" popover aria-label="Tools and addons">
     <ul>
-      <li><a href="../route/">Route planner</a></li>
+      <li><a href="../route/">Routes</a></li>
       <li><a href="../professions/">Professions</a></li>
-      <li><a href="./" aria-current="page">Gathering maps</a></li>
-      <li><a href="https://binds.cjber.dev">Keybinds<span class="visually-hidden"> (opens on binds.cjber.dev)</span></a></li>
+      <li><a href="./" aria-current="page">Gathering</a></li>
       <li><a href="https://wow.cjber.dev/">Addons</a></li>
+      <li><a href="https://binds.cjber.dev">Keybinds<span class="visually-hidden"> (opens on binds.cjber.dev)</span></a></li>
     </ul>
   </nav>
 </header>
 
 <main id="main">
   <noscript><p class="notes">These maps need JavaScript to draw the spawn points. The data is in <a href="../data/gathering.json">gathering.json</a>.</p></noscript>
-  <div class="sheet">
-    <div class="sheet-index">
-      <h1>Herb and ore maps</h1>
+  <div class="tool is-wide">
+    <div class="tool-side">
+      <header>
+        <h1 id="title">Herb and ore maps</h1>
+        <p id="levels"></p>
+      </header>
       <p class="error" id="load-error" role="alert" hidden></p>
       <p id="loading">Loading maps and spawn points.</p>
 
-      <div id="app" hidden>
+      <div class="form" id="app" hidden>
         <div class="field">
           <label for="zone">Zone</label>
           <select id="zone"></select>
         </div>
 
-        <fieldset class="field options">
-          <legend>Show</legend>
-          <label><input type="radio" name="kind" value="both"> Both</label>
-          <label><input type="radio" name="kind" value="herb"> Herbs</label>
-          <label><input type="radio" name="kind" value="ore"> Ore</label>
-        </fieldset>
-
-        <div class="field-pair">
+        <div class="skill-inputs">
           <div class="field">
             <label for="herb-skill">Herbalism skill</label>
             <input id="herb-skill" type="number" min="1" max="300" step="1" inputmode="numeric">
@@ -71,36 +68,47 @@
           </div>
         </div>
 
-        <div class="field options">
-          <label><input id="show-locked" type="checkbox"> Show nodes above my skill</label>
-        </div>
+        <fieldset>
+          <legend class="visually-hidden">Show</legend>
+          <div class="seg">
+            <label><input type="radio" name="kind" value="both">Both</label>
+            <label><input type="radio" name="kind" value="herb">Herbs</label>
+            <label><input type="radio" name="kind" value="ore">Ore</label>
+          </div>
+        </fieldset>
+
+        <label class="check"><input id="show-locked" type="checkbox"> Show nodes above my skill</label>
+      </div>
+
+      <div class="form" id="results" hidden>
+        <section class="result" aria-labelledby="nodes-title">
+          <h2 id="nodes-title">Nodes in this zone</h2>
+          <p class="dim" id="summary" role="status"></p>
+          <div>
+            <div class="node-head" aria-hidden="true"><span>Show</span><span>Skill</span><span>Places</span></div>
+            <ul id="legend"></ul>
+          </div>
+          <div class="field-row">
+            <button class="button-quiet" id="tick-all" type="button">Tick all</button>
+            <button class="button-quiet" id="tick-none" type="button">Untick all</button>
+          </div>
+        </section>
+
+        <section class="result" aria-labelledby="where-title">
+          <h2 id="where-title">Find a herb or vein</h2>
+          <div class="field">
+            <label for="where-node">Herb or vein</label>
+            <select id="where-node"></select>
+          </div>
+          <div id="where-result" aria-live="polite"></div>
+        </section>
       </div>
     </div>
 
-    <div class="sheet-map">
+    <div class="tool-map">
       <canvas id="map" tabindex="0" aria-describedby="map-hint" aria-label="Spawn points map">A map of the possible spawn points in the chosen zone.</canvas>
+      <p class="map-bar map-name" id="map-name"></p>
       <p class="visually-hidden" id="map-live" aria-live="polite"></p>
-    </div>
-
-    <div class="sheet-result" id="results" hidden>
-      <section aria-labelledby="nodes-title">
-        <h2 id="nodes-title">Nodes in this zone</h2>
-        <p id="summary" role="status"></p>
-        <ul id="legend"></ul>
-        <div class="actions">
-          <button class="button-quiet" id="tick-all" type="button">Tick all</button>
-          <button class="button-quiet" id="tick-none" type="button">Untick all</button>
-        </div>
-      </section>
-
-      <section aria-labelledby="where-title">
-        <h2 id="where-title">Find a herb or vein</h2>
-        <div class="field">
-          <label for="where-node">Herb or vein</label>
-          <select id="where-node"></select>
-        </div>
-        <div id="where-result" aria-live="polite"></div>
-      </section>
     </div>
   </div>
 

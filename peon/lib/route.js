@@ -99,6 +99,17 @@ export function visiblePlaces(places, options = {}) {
   );
 }
 
+// [label, place] for every place a faction can use, sorted by name. A name shared by two places gains its map's
+// name, so a label always means one place.
+export function placeLabels(places, maps, options) {
+  const visible = visiblePlaces(places, options);
+  const counts = new Map();
+  for (const place of visible) counts.set(place.name, (counts.get(place.name) ?? 0) + 1);
+  return visible
+    .toSorted((a, b) => a.name.localeCompare(b.name, "en-GB"))
+    .map((place) => [counts.get(place.name) > 1 ? `${place.name} (${maps[place.map].name})` : place.name, place]);
+}
+
 /**
  * Plan the fastest route between two places.
  * @param {object} travel the travel graph: places, directed rides and walk pairs

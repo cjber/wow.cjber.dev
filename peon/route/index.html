@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://peon.gg/route/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#ead9aa">
+<meta name="theme-color" content="#0b0d10">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Peon">
 <meta property="og:title" content="Route planner: journey times across Azeroth">
@@ -17,77 +17,80 @@
 <meta property="og:image" content="https://peon.gg/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The name Peon in blackletter beside an old map of Kalimdor, with a flight route dashed in red">
+<meta property="og:image:alt" content="The peon.gg home page: a map of the Barrens with the flight from Thunder Bluff to Orgrimmar drawn in gold, beside a route form">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="../fonts/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/grenze.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/alegreya-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../tools.css">
 </head>
 <body>
 <a class="skip-link" href="#planner">Skip to the planner</a>
 
 <header class="site-head">
-  <a class="site-brand" href="../">Peon</a>
-  <nav aria-label="Tools and addons">
+  <a class="site-brand" href="../">peon<span>.gg</span></a>
+  <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
+  <nav id="site-nav" popover aria-label="Tools and addons">
     <ul>
-      <li><a href="./" aria-current="page">Route planner</a></li>
+      <li><a href="./" aria-current="page">Routes</a></li>
       <li><a href="../professions/">Professions</a></li>
-      <li><a href="../gathering/">Gathering maps</a></li>
-      <li><a href="https://binds.cjber.dev">Keybinds<span class="visually-hidden"> (opens on binds.cjber.dev)</span></a></li>
+      <li><a href="../gathering/">Gathering</a></li>
       <li><a href="https://wow.cjber.dev/">Addons</a></li>
+      <li><a href="https://binds.cjber.dev">Keybinds<span class="visually-hidden"> (opens on binds.cjber.dev)</span></a></li>
     </ul>
   </nav>
 </header>
 
 <main id="planner">
-  <div class="sheet">
-    <div class="sheet-index">
+  <div class="tool" id="tool">
+    <div class="tool-side">
       <h1>Route planner</h1>
 
-      <div class="field">
-        <label for="from">From</label>
-        <input type="text" id="from" name="from" list="from-options" autocomplete="off" spellcheck="false" placeholder="Town, dock or flight master">
-        <datalist id="from-options"></datalist>
+      <div class="form" id="form">
+        <div class="field">
+          <label for="from">From</label>
+          <input type="text" id="from" name="from" list="from-options" autocomplete="off" spellcheck="false" placeholder="Town, dock or flight master">
+          <datalist id="from-options"></datalist>
+        </div>
+        <div class="field">
+          <label for="to">To</label>
+          <input type="text" id="to" name="to" list="to-options" autocomplete="off" spellcheck="false" placeholder="Town, dock or flight master">
+          <datalist id="to-options"></datalist>
+        </div>
+        <div class="field-row">
+          <fieldset class="field">
+            <legend>Faction</legend>
+            <div class="seg">
+              <label><input type="radio" name="faction" value="Alliance" checked>Alliance</label>
+              <label><input type="radio" name="faction" value="Horde">Horde</label>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label for="speed">Travel speed</label>
+            <select id="speed" name="speed">
+              <option value="7">On foot</option>
+              <option value="11.2">60% mount</option>
+              <option value="14">100% mount</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="check"><input type="checkbox" id="flights" checked> Use flight paths</label>
+          <label class="check"><input type="checkbox" id="druid"> Use druid flight masters</label>
+        </div>
+        <div class="actions">
+          <button class="button" type="button" id="plan">Find the fastest route</button>
+          <button class="button-quiet" type="button" id="swap" aria-label="Swap start and end">Swap</button>
+        </div>
       </div>
 
-      <div class="field">
-        <label for="to">To</label>
-        <input type="text" id="to" name="to" list="to-options" autocomplete="off" spellcheck="false" placeholder="Town, dock or flight master">
-        <datalist id="to-options"></datalist>
-      </div>
-
-      <fieldset class="field options">
-        <legend>Faction</legend>
-        <label><input type="radio" name="faction" value="Alliance" checked> Alliance</label>
-        <label><input type="radio" name="faction" value="Horde"> Horde</label>
-      </fieldset>
-
-      <fieldset class="field options">
-        <legend>Travel speed</legend>
-        <label><input type="radio" name="speed" value="7" checked> On foot</label>
-        <label><input type="radio" name="speed" value="11.2"> 60% mount</label>
-        <label><input type="radio" name="speed" value="14"> 100% mount</label>
-      </fieldset>
-
-      <div class="field options">
-        <label><input type="checkbox" id="flights" checked> Use flight paths</label>
-        <label><input type="checkbox" id="druid"> Use druid flight masters</label>
-      </div>
-
-      <div class="actions">
-        <button class="button" type="button" id="plan">Plan route</button>
-        <button class="button-quiet" type="button" id="swap" aria-label="Swap start and end">Swap</button>
-      </div>
+      <div class="result" id="summary" aria-live="polite"></div>
+      <div id="steps"></div>
     </div>
 
-    <div class="sheet-result" id="summary" aria-live="polite"></div>
-
-    <div class="sheet-map">
+    <div class="tool-map">
       <canvas id="route-canvas" aria-describedby="map-hint" aria-label="Map of the planned route">A map of the planned route.</canvas>
       <div class="map-bar" id="map-switch" role="group" aria-label="Map to show"></div>
     </div>
-
-    <div class="sheet-result" id="steps"></div>
   </div>
 
   <section class="notes" aria-labelledby="notes-title">

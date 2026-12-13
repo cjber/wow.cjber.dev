@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://peon.gg/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#ead9aa">
+<meta name="theme-color" content="#0b0d10">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Peon">
 <meta property="og:title" content="Peon: maps and calculators for WoW: Forever">
@@ -17,131 +17,169 @@
 <meta property="og:image" content="https://peon.gg/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The name Peon in blackletter beside an old map of Kalimdor, with a flight route dashed in red">
+<meta property="og:image:alt" content="The peon.gg home page: a map of the Barrens with the flight from Thunder Bluff to Orgrimmar drawn in gold, beside a route form">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/im-fell-english.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/grenze.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/alegreya-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tools.css">
 </head>
 <body>
 <a class="skip-link" href="#tools">Skip to the tools</a>
 
 <header class="site-head">
-  <a class="site-brand" href="./" aria-current="page">Peon</a>
-  <nav aria-label="Tools and addons">
+  <a class="site-brand" href="./" aria-current="page">peon<span>.gg</span></a>
+  <button class="menu-button" type="button" popovertarget="site-nav">Menu</button>
+  <nav id="site-nav" popover aria-label="Tools and addons">
     <ul>
-      <li><a href="route/">Route planner</a></li>
+      <li><a href="route/">Routes</a></li>
       <li><a href="professions/">Professions</a></li>
-      <li><a href="gathering/">Gathering maps</a></li>
-      <li><a href="https://binds.cjber.dev">Keybinds<span class="visually-hidden"> (opens on binds.cjber.dev)</span></a></li>
+      <li><a href="gathering/">Gathering</a></li>
       <li><a href="https://wow.cjber.dev/">Addons</a></li>
+      <li><a href="https://binds.cjber.dev">Keybinds<span class="visually-hidden"> (opens on binds.cjber.dev)</span></a></li>
     </ul>
   </nav>
 </header>
 
 <main id="tools">
-  <div class="sheet">
-    <div class="sheet-index">
-      <h1 class="title"><span class="title-name">Peon</span> Maps and reckonings for WoW: Forever</h1>
-
-      <section class="entry is-route">
-        <h2><a href="route/">Route planner</a></h2>
-        <p>Walking, mounts, flight paths, boats, zeppelins and trams, with the wait at each dock counted.</p>
-        <ul class="entry-links">
-          <li><a href="route/?from=taxi2&amp;to=taxi4&amp;faction=Alliance">Stormwind to Sentinel Hill</a></li>
-          <li><a href="route/?from=taxi6&amp;to=taxi32&amp;faction=Alliance">Ironforge to Theramore</a></li>
-          <li><a href="route/?from=taxi23&amp;to=taxi11&amp;faction=Horde">Orgrimmar to Undercity</a></li>
-        </ul>
-      </section>
-
-      <section class="entry is-professions">
-        <h2><a href="professions/">Profession calculator</a></h2>
-        <p>Finds the cheapest recipes between two skill levels, then lists the training and materials to buy.</p>
-        <ul class="entry-links is-inline">
-          <li><a href="professions/?p=alchemy">Alchemy</a></li>
-          <li><a href="professions/?p=blacksmithing">Blacksmithing</a></li>
-          <li><a href="professions/?p=cooking">Cooking</a></li>
-          <li><a href="professions/?p=enchanting">Enchanting</a></li>
-          <li><a href="professions/?p=engineering">Engineering</a></li>
-          <li><a href="professions/?p=first-aid">First Aid</a></li>
-          <li><a href="professions/?p=leatherworking">Leatherworking</a></li>
-          <li><a href="professions/?p=mining">Mining</a></li>
-          <li><a href="professions/?p=tailoring">Tailoring</a></li>
-        </ul>
-      </section>
-
-      <section class="entry is-gathering">
-        <h2><a href="gathering/">Gathering maps</a></h2>
-        <p>Herb and ore spawn points in <a href="#zones">42 zones</a>.</p>
-      </section>
-
-      <section class="entry is-keybinds">
-        <h2><a href="https://binds.cjber.dev">Keybind planner</a></h2>
-        <p>Lay out your action bars and see which keys are still free, on binds.cjber.dev.</p>
-      </section>
-    </div>
-
-    <figure class="sheet-map">
-      <canvas id="home-map" aria-label="Map of Kalimdor">A map of Kalimdor.</canvas>
-      <figcaption class="map-bar" id="home-caption">Kalimdor</figcaption>
-    </figure>
+  <div class="hero">
+    <canvas id="home-map" aria-label="Map of the route from Thunder Bluff to Orgrimmar">A map of the route from Thunder Bluff to Orgrimmar.</canvas>
+    <form class="hero-box" id="planner" action="route/">
+      <h1>Maps, routes and costs for WoW: Forever</h1>
+      <div class="field">
+        <label for="from">From</label>
+        <input type="text" id="from" list="places" autocomplete="off" spellcheck="false" placeholder="Town, dock or flight master" required>
+      </div>
+      <div class="field">
+        <label for="to">To</label>
+        <input type="text" id="to" list="places" autocomplete="off" spellcheck="false" placeholder="Town, dock or flight master" required>
+      </div>
+      <datalist id="places"></datalist>
+      <div class="field-row">
+        <fieldset class="field">
+          <legend>Faction</legend>
+          <div class="seg">
+            <label><input type="radio" name="faction" value="Alliance">Alliance</label>
+            <label><input type="radio" name="faction" value="Horde" checked>Horde</label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="speed">Travel speed</label>
+          <select id="speed" name="speed">
+            <option value="7">On foot</option>
+            <option value="11.2">60% mount</option>
+            <option value="14">100% mount</option>
+          </select>
+        </div>
+      </div>
+      <button class="button" id="find">Find the fastest route</button>
+      <p class="error" id="planner-error" role="alert" hidden></p>
+    </form>
+    <p class="hero-note" id="home-caption"></p>
   </div>
 
-  <section class="gazetteer" id="zones" aria-labelledby="zones-title">
+  <div class="home-grid">
+    <section class="panel" aria-labelledby="professions-title">
+      <div class="panel-head"><h2 id="professions-title">Cheapest professions to level</h2><p>Materials at vendor value</p></div>
+      <div class="table-scroll">
+        <table id="profession-costs">
+          <thead><tr><th scope="col">Profession</th><th scope="col">Skill</th><th scope="col" class="number">Cost</th></tr></thead>
+          <tbody>
+            <tr><td><a class="item" href="professions/?p=cooking"><span class="slot is-pot"><svg aria-hidden="true"><use href="glyphs.svg#pot"></use></svg></span>Cooking</a></td><td class="dim">1 to 300</td><td class="number"><span class="money">3<span class="unit-g">g</span> 12<span class="unit-s">s</span> 99<span class="unit-c">c</span></span></td></tr>
+            <tr><td><a class="item" href="professions/?p=mining"><span class="slot is-pick"><svg aria-hidden="true"><use href="glyphs.svg#pick"></use></svg></span>Mining</a></td><td class="dim"><span>1 to 140,</span> <span>155 to 185</span></td><td class="number"><span class="money">5<span class="unit-g">g</span> 49<span class="unit-s">s</span> 12<span class="unit-c">c</span></span></td></tr>
+            <tr><td><a class="item" href="professions/?p=enchanting"><span class="slot is-star"><svg aria-hidden="true"><use href="glyphs.svg#star"></use></svg></span>Enchanting</a></td><td class="dim">1 to 300</td><td class="number"><span class="money">6<span class="unit-g">g</span> 68<span class="unit-s">s</span> 39<span class="unit-c">c</span></span></td></tr>
+            <tr><td><a class="item" href="professions/?p=alchemy"><span class="slot is-bottle"><svg aria-hidden="true"><use href="glyphs.svg#bottle"></use></svg></span>Alchemy</a></td><td class="dim">1 to 300</td><td class="number"><span class="money">15<span class="unit-g">g</span> 3<span class="unit-s">s</span> 9<span class="unit-c">c</span></span></td></tr>
+            <tr><td><a class="item" href="professions/?p=first-aid"><span class="slot is-cross"><svg aria-hidden="true"><use href="glyphs.svg#cross"></use></svg></span>First Aid</a></td><td class="dim">1 to 300</td><td class="number"><span class="money">22<span class="unit-g">g</span> 39<span class="unit-s">s</span> 19<span class="unit-c">c</span></span></td></tr>
+            <tr><td><a class="item" href="professions/?p=engineering"><span class="slot is-gear"><svg aria-hidden="true"><use href="glyphs.svg#gear"></use></svg></span>Engineering</a></td><td class="dim">1 to 300</td><td class="number"><span class="money">29<span class="unit-g">g</span> 40<span class="unit-s">s</span> 85<span class="unit-c">c</span></span></td></tr>
+            <tr><td><a class="item" href="professions/?p=leatherworking"><span class="slot is-hide"><svg aria-hidden="true"><use href="glyphs.svg#hide"></use></svg></span>Leatherworking</a></td><td class="dim">1 to 300</td><td class="number"><span class="money">121<span class="unit-g">g</span> 7<span class="unit-s">s</span> 52<span class="unit-c">c</span></span></td></tr>
+            <tr><td><a class="item" href="professions/?p=blacksmithing"><span class="slot is-anvil"><svg aria-hidden="true"><use href="glyphs.svg#anvil"></use></svg></span>Blacksmithing</a></td><td class="dim">1 to 300</td><td class="number"><span class="money">225<span class="unit-g">g</span> 70<span class="unit-s">s</span> 11<span class="unit-c">c</span></span></td></tr>
+            <tr><td><a class="item" href="professions/?p=tailoring"><span class="slot is-spool"><svg aria-hidden="true"><use href="glyphs.svg#spool"></use></svg></span>Tailoring</a></td><td class="dim">1 to 300</td><td class="number"><span class="money">346<span class="unit-g">g</span> 44<span class="unit-s">s</span> 99<span class="unit-c">c</span></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="gather-title">
+      <div class="panel-head"><h2 id="gather-title">Where to gather</h2><p>By number of places, or see <a href="#zones">all 42 zones</a></p></div>
+      <div class="table-scroll">
+        <table id="gather-zones">
+          <thead><tr><th scope="col">Zone</th><th scope="col">Level</th><th scope="col">Top herb</th><th scope="col">Top ore</th></tr></thead>
+          <tbody>
+            <tr><td><a href="gathering/?z=1413">The Barrens</a></td><td class="dim">10 to 25</td><td>Mageroyal</td><td>Copper Vein</td></tr>
+            <tr><td><a href="gathering/?z=1440">Ashenvale</a></td><td class="dim">18 to 30</td><td>Bruiseweed</td><td>Silver Vein</td></tr>
+            <tr><td><a href="gathering/?z=1424">Hillsbrad Foothills</a></td><td class="dim">20 to 30</td><td>Bruiseweed</td><td>Silver Vein</td></tr>
+            <tr><td><a href="gathering/?z=1434">Stranglethorn Vale</a></td><td class="dim">30 to 45</td><td>Goldthorn</td><td>Gold Vein</td></tr>
+            <tr><td><a href="gathering/?z=1446">Tanaris</a></td><td class="dim">40 to 50</td><td>Firebloom</td><td>Gold Vein</td></tr>
+            <tr><td><a href="gathering/?z=1448">Felwood</a></td><td class="dim">48 to 55</td><td>Gromsblood</td><td>Small Thorium Vein</td></tr>
+            <tr><td><a href="gathering/?z=1449">Un'Goro Crater</a></td><td class="dim">48 to 55</td><td>Golden Sansam</td><td>Truesilver Deposit</td></tr>
+            <tr><td><a href="gathering/?z=1452">Winterspring</a></td><td class="dim">53 to 60</td><td>Icecap</td><td>Rich Thorium Vein</td></tr>
+            <tr><td><a href="gathering/?z=1423">Eastern Plaguelands</a></td><td class="dim">53 to 60</td><td>Plaguebloom</td><td>Truesilver Deposit</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="addons-title">
+      <div class="panel-head"><h2 id="addons-title">Addons</h2></div>
+      <ul class="addons">
+        <li><a href="https://wow.cjber.dev/#shortest-path-forever">Shortest Path Forever</a><span class="dim">Draws the fastest route on your in-game map.</span></li>
+        <li><a href="https://wow.cjber.dev/#skillup-forever">SkillUp Forever</a><span class="dim">Shows the cheapest craft for your next skill point.</span></li>
+        <li><a href="https://wow.cjber.dev/#legacy-forever">Legacy Forever</a><span class="dim">Marks unfinished Legacy challenges on the world map.</span></li>
+        <li><a href="https://wow.cjber.dev/#tweaks-forever">Tweaks Forever</a><span class="dim">Small fixes to the default interface.</span></li>
+        <li><a href="https://binds.cjber.dev">Keybind planner</a><span class="dim">Lay out your action bars and see which keys are free, on binds.cjber.dev.</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="zones" id="zones" aria-labelledby="zones-title">
     <h2 id="zones-title">Herb and ore maps by zone and level</h2>
     <h3>Eastern Kingdoms</h3>
     <ul>
-      <li><a href="gathering/?z=1416">Alterac Mountains</a> <span>30-40</span></li>
-      <li><a href="gathering/?z=1417">Arathi Highlands</a> <span>30-40</span></li>
-      <li><a href="gathering/?z=1418">Badlands</a> <span>35-45</span></li>
-      <li><a href="gathering/?z=1419">Blasted Lands</a> <span>45-55</span></li>
-      <li><a href="gathering/?z=1428">Burning Steppes</a> <span>50-58</span></li>
-      <li><a href="gathering/?z=1430">Deadwind Pass</a> <span>55-60</span></li>
-      <li><a href="gathering/?z=1426">Dun Morogh</a> <span>1-10</span></li>
-      <li><a href="gathering/?z=1431">Duskwood</a> <span>18-30</span></li>
-      <li><a href="gathering/?z=1423">Eastern Plaguelands</a> <span>53-60</span></li>
-      <li><a href="gathering/?z=1429">Elwynn Forest</a> <span>1-10</span></li>
-      <li><a href="gathering/?z=1424">Hillsbrad Foothills</a> <span>20-30</span></li>
-      <li><a href="gathering/?z=1432">Loch Modan</a> <span>10-20</span></li>
-      <li><a href="gathering/?z=1433">Redridge Mountains</a> <span>15-25</span></li>
-      <li><a href="gathering/?z=1427">Searing Gorge</a> <span>45-50</span></li>
-      <li><a href="gathering/?z=1421">Silverpine Forest</a> <span>10-20</span></li>
-      <li><a href="gathering/?z=1434">Stranglethorn Vale</a> <span>30-45</span></li>
-      <li><a href="gathering/?z=1435">Swamp of Sorrows</a> <span>35-45</span></li>
-      <li><a href="gathering/?z=1425">The Hinterlands</a> <span>40-50</span></li>
-      <li><a href="gathering/?z=1420">Tirisfal Glades</a> <span>1-10</span></li>
+      <li><a href="gathering/?z=1416">Alterac Mountains</a> <span>30 to 40</span></li>
+      <li><a href="gathering/?z=1417">Arathi Highlands</a> <span>30 to 40</span></li>
+      <li><a href="gathering/?z=1418">Badlands</a> <span>35 to 45</span></li>
+      <li><a href="gathering/?z=1419">Blasted Lands</a> <span>45 to 55</span></li>
+      <li><a href="gathering/?z=1428">Burning Steppes</a> <span>50 to 58</span></li>
+      <li><a href="gathering/?z=1430">Deadwind Pass</a> <span>55 to 60</span></li>
+      <li><a href="gathering/?z=1426">Dun Morogh</a> <span>1 to 10</span></li>
+      <li><a href="gathering/?z=1431">Duskwood</a> <span>18 to 30</span></li>
+      <li><a href="gathering/?z=1423">Eastern Plaguelands</a> <span>53 to 60</span></li>
+      <li><a href="gathering/?z=1429">Elwynn Forest</a> <span>1 to 10</span></li>
+      <li><a href="gathering/?z=1424">Hillsbrad Foothills</a> <span>20 to 30</span></li>
+      <li><a href="gathering/?z=1432">Loch Modan</a> <span>10 to 20</span></li>
+      <li><a href="gathering/?z=1433">Redridge Mountains</a> <span>15 to 25</span></li>
+      <li><a href="gathering/?z=1427">Searing Gorge</a> <span>45 to 50</span></li>
+      <li><a href="gathering/?z=1421">Silverpine Forest</a> <span>10 to 20</span></li>
+      <li><a href="gathering/?z=1434">Stranglethorn Vale</a> <span>30 to 45</span></li>
+      <li><a href="gathering/?z=1435">Swamp of Sorrows</a> <span>35 to 45</span></li>
+      <li><a href="gathering/?z=1425">The Hinterlands</a> <span>40 to 50</span></li>
+      <li><a href="gathering/?z=1420">Tirisfal Glades</a> <span>1 to 10</span></li>
       <li><a href="gathering/?z=1458">Undercity</a></li>
-      <li><a href="gathering/?z=1422">Western Plaguelands</a> <span>51-58</span></li>
-      <li><a href="gathering/?z=1436">Westfall</a> <span>10-20</span></li>
-      <li><a href="gathering/?z=1437">Wetlands</a> <span>20-30</span></li>
+      <li><a href="gathering/?z=1422">Western Plaguelands</a> <span>51 to 58</span></li>
+      <li><a href="gathering/?z=1436">Westfall</a> <span>10 to 20</span></li>
+      <li><a href="gathering/?z=1437">Wetlands</a> <span>20 to 30</span></li>
     </ul>
     <h3>Kalimdor</h3>
     <ul>
-      <li><a href="gathering/?z=1440">Ashenvale</a> <span>18-30</span></li>
-      <li><a href="gathering/?z=1447">Azshara</a> <span>45-55</span></li>
-      <li><a href="gathering/?z=1439">Darkshore</a> <span>10-20</span></li>
-      <li><a href="gathering/?z=1443">Desolace</a> <span>30-40</span></li>
-      <li><a href="gathering/?z=1411">Durotar</a> <span>1-10</span></li>
-      <li><a href="gathering/?z=1445">Dustwallow Marsh</a> <span>35-45</span></li>
-      <li><a href="gathering/?z=1448">Felwood</a> <span>48-55</span></li>
-      <li><a href="gathering/?z=1444">Feralas</a> <span>40-50</span></li>
-      <li><a href="gathering/?z=1412">Mulgore</a> <span>1-10</span></li>
+      <li><a href="gathering/?z=1440">Ashenvale</a> <span>18 to 30</span></li>
+      <li><a href="gathering/?z=1447">Azshara</a> <span>45 to 55</span></li>
+      <li><a href="gathering/?z=1439">Darkshore</a> <span>10 to 20</span></li>
+      <li><a href="gathering/?z=1443">Desolace</a> <span>30 to 40</span></li>
+      <li><a href="gathering/?z=1411">Durotar</a> <span>1 to 10</span></li>
+      <li><a href="gathering/?z=1445">Dustwallow Marsh</a> <span>35 to 45</span></li>
+      <li><a href="gathering/?z=1448">Felwood</a> <span>48 to 55</span></li>
+      <li><a href="gathering/?z=1444">Feralas</a> <span>40 to 50</span></li>
+      <li><a href="gathering/?z=1412">Mulgore</a> <span>1 to 10</span></li>
       <li><a href="gathering/?z=1454">Orgrimmar</a></li>
-      <li><a href="gathering/?z=1451">Silithus</a> <span>55-60</span></li>
-      <li><a href="gathering/?z=1442">Stonetalon Mountains</a> <span>15-27</span></li>
-      <li><a href="gathering/?z=1446">Tanaris</a> <span>40-50</span></li>
-      <li><a href="gathering/?z=1438">Teldrassil</a> <span>1-10</span></li>
-      <li><a href="gathering/?z=1413">The Barrens</a> <span>10-25</span></li>
-      <li><a href="gathering/?z=1441">Thousand Needles</a> <span>25-35</span></li>
+      <li><a href="gathering/?z=1451">Silithus</a> <span>55 to 60</span></li>
+      <li><a href="gathering/?z=1442">Stonetalon Mountains</a> <span>15 to 27</span></li>
+      <li><a href="gathering/?z=1446">Tanaris</a> <span>40 to 50</span></li>
+      <li><a href="gathering/?z=1438">Teldrassil</a> <span>1 to 10</span></li>
+      <li><a href="gathering/?z=1413">The Barrens</a> <span>10 to 25</span></li>
+      <li><a href="gathering/?z=1441">Thousand Needles</a> <span>25 to 35</span></li>
       <li><a href="gathering/?z=1456">Thunder Bluff</a></li>
-      <li><a href="gathering/?z=1449">Un'Goro Crater</a> <span>48-55</span></li>
-      <li><a href="gathering/?z=1452">Winterspring</a> <span>53-60</span></li>
+      <li><a href="gathering/?z=1449">Un'Goro Crater</a> <span>48 to 55</span></li>
+      <li><a href="gathering/?z=1452">Winterspring</a> <span>53 to 60</span></li>
     </ul>
-  </section>
-
-  <section class="notes" aria-labelledby="addons-title">
-    <h2 id="addons-title">The same data in game</h2>
-    <p><a href="https://wow.cjber.dev/#shortest-path-forever">Shortest Path Forever</a> plans these journeys from where you stand, with live departure times. <a href="https://wow.cjber.dev/#skillup-forever">SkillUp Forever</a> adds each recipe's chance and cost to the Professions window. <a href="https://wow.cjber.dev/#adventure-guide-forever">Adventure Guide Forever</a> picks quests for your level.</p>
   </section>
 </main>
 

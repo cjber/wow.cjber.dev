@@ -1,4 +1,4 @@
-import { el, loadData } from "../lib/data.js";
+import { el, loadData, slot } from "../lib/data.js";
 import { createMap } from "../lib/map.js";
 import {
   filterBySkill,
@@ -20,6 +20,9 @@ const elements = {
   app: document.getElementById("app"),
   results: document.getElementById("results"),
   loading: document.getElementById("loading"),
+  title: document.getElementById("title"),
+  levels: document.getElementById("levels"),
+  mapName: document.getElementById("map-name"),
   error: document.getElementById("load-error"),
   zone: document.getElementById("zone"),
   herbSkill: document.getElementById("herb-skill"),
@@ -62,7 +65,7 @@ let nodesById = null;
 
 // The committed data gives every zone a level range or none at all, never one end.
 function levelText(low, high) {
-  return low === null ? "levels unknown" : `levels ${low}-${high}`;
+  return low === null ? "levels unknown" : `level ${low} to ${high}`;
 }
 
 function isTicked(nodeId) {
@@ -104,18 +107,21 @@ function renderLegend(entries, colours) {
     const checkbox = el("input", { type: "checkbox", value: id, change: () => setTicked(id, checkbox.checked) });
     checkbox.checked = isTicked(id);
 
-    const swatch = el("span", { class: "node-swatch", "aria-hidden": "true" });
+    const swatch = el("span", { class: "swatch", "aria-hidden": "true" });
     swatch.style.setProperty("--swatch", colours.get(id));
     if (nodeShape(entry.node) === "diamond") swatch.classList.add("is-diamond");
 
     const locked = entry.node.skill > playerSkill(kind);
-    const meta = el("span", {
-      class: "node-meta",
-      text: `${locked ? "needs skill" : "skill"} ${entry.node.skill}, ${formatCount(entry.count)} ${entry.count === 1 ? "point" : "points"}`,
-    });
-    const label = el("label", { class: "node-row", dataset: { nodeRow: id } });
-    if (locked) label.classList.add("is-locked");
-    label.append(checkbox, swatch, el("span", { class: "node-name", text: entry.node.name }), el("span", { class: "visually-hidden", text: `, ${kind}, ` }), meta);
+    const label = el(
+      "label",
+      { class: "node-row", dataset: { nodeRow: id } },
+      checkbox,
+      swatch,
+      slot(kind === "herb" ? "leaf" : "pick", "small"),
+      el("span", { class: "node-name", text: entry.node.name }),
+      el("span", { class: "node-number" }, el("span", { class: "visually-hidden", text: locked ? "needs skill " : "skill " }), el("span", { class: locked ? "error" : null, text: entry.node.skill })),
+      el("span", { class: "node-number" }, formatCount(entry.count), el("span", { class: "visually-hidden", text: entry.count === 1 ? " place" : " places" })),
+    );
     elements.legend.append(el("li", null, label));
   }
 }
@@ -143,6 +149,10 @@ function drawMap(zone, ticked, colours) {
     shownZone = zoneKey;
   }
   mapView.setMarkers(markers);
+  const levels = levelText(zone.low, zone.high);
+  elements.title.textContent = zone.name;
+  elements.levels.textContent = levels[0].toUpperCase() + levels.slice(1);
+  elements.mapName.textContent = maps[zone.mapId].name;
   elements.map.setAttribute(
     "aria-label",
     `${zone.name}: ${formatCount(markers.length)} possible spawn ${markers.length === 1 ? "point" : "points"}. Arrow keys pan, plus and minus zoom.`,
@@ -166,7 +176,7 @@ function render() {
   }).length;
 
   renderSummary(ticked, hidden);
-  renderLegend(visible, colours);
+  renderLegend(visible.toSorted((a, b) => b.count - a.count), colours);
   drawMap(zone, ticked, colours);
   syncUrl();
 }
@@ -181,15 +191,14 @@ function renderWhere() {
 
   const list = el("ul", { class: "where-list" });
   for (const row of rows) {
-    const meta = el("span", {
-      class: "where-meta",
-      text: `${levelText(row.low, row.high)}, ${formatCount(row.count)} ${row.count === 1 ? "point" : "points"}`,
-    });
-    list.append(el("li", null, el("button", {
-      class: "button-quiet",
-      type: "button",
-      click: () => openZone(row.id, node.id),
-    }, el("span", { text: row.name }), el("span", { class: "visually-hidden", text: ", " }), meta)));
+    list.append(
+      el(
+        "li",
+        null,
+        el("button", { class: "link-button", type: "button", text: row.name, click: () => openZone(row.id, node.id) }),
+        `${levelText(row.low, row.high)}, ${formatCount(row.count)} ${row.count === 1 ? "place" : "places"}`,
+      ),
+    );
   }
   elements.whereResult.append(list);
 }

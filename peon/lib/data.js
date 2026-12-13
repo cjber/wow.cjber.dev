@@ -1,4 +1,4 @@
-// Shared helpers for the Peon planners.
+// Shared helpers for the peon.gg tools.
 
 // Fetches one of the JSON files in ../data/, resolved from this module so every page can call it.
 export async function loadData(name) {
@@ -61,4 +61,31 @@ export function el(tag, props, ...children) {
     node.append(child);
   }
   return node;
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+
+// One drawing from glyphs.svg, in the colour of the text around it.
+export function glyph(name) {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(SVG, "use");
+  use.setAttribute("href", new URL("../glyphs.svg#" + name, import.meta.url).href);
+  svg.append(use);
+  return svg;
+}
+
+// A framed item icon; its colour follows the drawing. size is "small", "large" or nothing.
+export function slot(name, size) {
+  return el("span", { class: ["slot", "is-" + name, size].filter(Boolean).join(" ") }, glyph(name));
+}
+
+// The same text as formatMoney, with each unit in its coin's colour.
+export function money(copper) {
+  const parts = formatMoney(copper).split(/([gsc])(?= |$)/);
+  return el(
+    "span",
+    { class: "money" },
+    parts.map((part) => (/^[gsc]$/.test(part) ? el("span", { class: "unit-" + part, text: part }) : part)),
+  );
 }

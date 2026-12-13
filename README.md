@@ -6,6 +6,7 @@ Cloudflare Pages (project `wow-cjber-dev`) deploys `site/` from `main` as is: st
 
 The tools read committed data in `peon/data/`, generated from the addons by `scripts/tools-data/`. Its sources and licence are in [its README](peon/data/README.md).
 
+![The home page with a route form over a map of the Barrens, profession costs and gathering zones](docs/screenshots/home.webp)
 ![The route planner showing a journey from Thunder Bluff to Undercity](docs/screenshots/route.webp)
 ![The profession calculator planning Alchemy from 1 to 300](docs/screenshots/professions.webp)
 ![The gathering map of possible herb and ore spawn points](docs/screenshots/gathering.webp)
