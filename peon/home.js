@@ -65,7 +65,7 @@ function render() {
   byId("board-side").hidden = work.length === 0;
 }
 
-// The request most players want. Requests arrive with the most voted first.
+// The request at the top of the board, which the server puts in order.
 function renderLeader(request, claims) {
   const bar = byId("leader");
   bar.hidden = !request?.votes;
