@@ -137,7 +137,7 @@ test("writing needs a signed-in account at least a month old, from this site", a
 
 test("a player can post five requests a day", async () => {
   for (let n = 0; n < 5; n++) await ask(ANN, `request ${n}`);
-  assert.equal((await call(ANN, "POST", "/api/requests", { title: "one more", body: "", icon: 1 })).status, 429);
+  assert.equal((await call(ANN, "POST", "/api/requests", { title: "one more", body: "", icon: 132382 })).status, 429);
 });
 
 test("a claim shows until it is two weeks old or its builder adds an addon", async () => {

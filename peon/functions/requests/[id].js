@@ -11,7 +11,9 @@ export async function onRequestGet({ params, env, request }) {
     data = await readRequest(env.DB, Number(params.id), null);
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
-    return new Response((await page("/404")).body, { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } });
+    // Built from the asset's response, which carries the headers set in _headers.
+    const missing = await page("/404");
+    return new Response(missing.body, { status: 404, headers: missing.headers });
   }
   const { title, body } = data.request;
   const url = new URL(`/requests/${params.id}`, request.url).href;
