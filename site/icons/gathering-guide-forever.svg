@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Gathering Guide Forever</title>
+  <defs>
+    <!-- Family palette: keep these four gradients unchanged in every addon. -->
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#3a2a1c"/>
+      <stop offset="1" stop-color="#120c08"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbe7a1"/>
+      <stop offset="0.45" stop-color="#d9a441"/>
+      <stop offset="1" stop-color="#7a4f14"/>
+    </linearGradient>
+    <linearGradient id="emblem" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff4c2"/>
+      <stop offset="0.5" stop-color="#f2c14e"/>
+      <stop offset="1" stop-color="#b3741c"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Frame and background: identical in every addon. -->
+  <rect x="6" y="6" width="244" height="244" rx="28" fill="url(#gold)"/>
+  <rect x="16" y="16" width="224" height="224" rx="20" fill="url(#bg)"/>
+
+  <!-- Emblem: a pickaxe and a leaf, for mining and herbs. -->
+  <path d="M112 222 C112 172 140 140 196 130 C200 182 168 220 112 222 Z" fill="#000" opacity="0.45" transform="translate(4 5)"/>
+  <path d="M112 222 C112 172 140 140 196 130 C200 182 168 220 112 222 Z" fill="url(#emblem)" stroke="#5a360c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M122 214 C132 184 152 160 184 144" fill="none" stroke="#5a360c" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+  <g transform="translate(124 120) rotate(40) scale(0.86) translate(-128 -128)">
+  <path d="M128 36 C84 36 48 60 34 108 C56 90 90 82 114 82 L114 214 L142 214 L142 82 C166 82 200 90 222 108 C208 60 172 36 128 36 Z" fill="#000" opacity="0.45" transform="translate(4 5)"/>
+  <path d="M128 36 C84 36 48 60 34 108 C56 90 90 82 114 82 L114 214 L142 214 L142 82 C166 82 200 90 222 108 C208 60 172 36 128 36 Z" fill="url(#emblem)" stroke="#5a360c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M128 50 C90 50 64 68 52 90 C80 78 104 74 128 74 C152 74 176 78 204 90 C192 68 166 50 128 50 Z" fill="url(#shine)"/>
+  </g>
+</svg>
