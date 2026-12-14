@@ -57,6 +57,7 @@ export async function openVillage(root) {
   phone.addEventListener("change", show);
   still.addEventListener("change", show);
   new ResizeObserver(() => placeNames(root)).observe(root.parentElement);
+  document.fonts.addEventListener("loadingdone", () => placeNames(root));
   show();
   return (next) => {
     board = next;

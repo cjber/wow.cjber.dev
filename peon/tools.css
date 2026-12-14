@@ -371,11 +371,15 @@ th:last-child, td:last-child { padding-right: 16px; }
 /* Lettered like the names over heads and quests in the game. */
 .nameplate {
   position: absolute;
+  max-width: min(300px, 100vw - 12px);
+  padding: 2px 4px;
+  overflow: hidden;
   color: var(--skill-green);
   font-weight: 700;
   line-height: 1.1;
   text-align: center;
   text-decoration: none;
+  text-overflow: ellipsis;
   text-shadow: -1px -1px var(--black), 1px -1px var(--black), -1px 1px var(--black), 1px 1px var(--black), 0 0 5px var(--black);
   white-space: nowrap;
 }

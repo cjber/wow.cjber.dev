@@ -20,7 +20,10 @@ const order = byId("order");
 let board = { me: null, requests: [], claims: [], builds: [] };
 let showAll = false;
 
-const village = openVillage(byId("village"));
+const village = openVillage(byId("village")).catch((failure) => {
+  console.error(failure);
+  return () => {};
+});
 fillIconPicker();
 ask.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -50,7 +53,7 @@ try {
 function render() {
   const { me, requests, claims, builds } = board;
   byId("account").replaceChildren(accountLine(me));
-  village.then((show) => show(villageBoard(board)), console.error);
+  village.then((show) => show(villageBoard(board)));
   renderLeader(requests[0], claims);
   renderRequests();
   const work = latestWork(claims, builds);

@@ -17,7 +17,7 @@ as a prop from the game, where the theme gets in the way of the answer.
   relief in each zone's own colour, roads, and a sea that glows at the coast.
   `scripts/tools-data/map.py` draws it and `lib/map.js` letters it. It shows real journeys and real
   positions from `peon/data/`.
-- **Village.** The home page's picture: an orc village in Durotar at dusk, rendered by `scripts/village/`
+- **Village.** The home page's picture: an orc village in Durotar at dusk, rendered in Blender
   from the game's own models and brought to life by `lib/village.js`. Each thing in it means something:
   a house for each released addon, an orc for each player building one, and the half-built house for
   the request they work on. It has one low camera, one light and one ground, so a new building or orc
