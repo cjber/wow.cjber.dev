@@ -45,6 +45,7 @@ ADDONS = (
     ("field-guide-forever", "Field Guide Forever"),
     ("commissions-forever", "Commissions Forever"),
     ("macro-assist-forever", "Macro Assist Forever"),
+    ("gathering-guide-forever", "Gathering Guide Forever"),
 )
 
 PLAYERS = "## Players"
