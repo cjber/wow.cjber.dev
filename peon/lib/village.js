@@ -108,7 +108,8 @@ function nameplate({ name, note, href, className = "" }, [x, y]) {
   return node;
 }
 
-// Keeps every name inside the yard, and leaves out one that would cover the form or a name placed before it.
+// Keeps every name inside the yard. One that would cover the form or a name placed before it moves up a line, and is
+// left out if that covers something too.
 function placeNames(root) {
   const scene = root.getBoundingClientRect();
   const yard = root.parentElement.getBoundingClientRect();
@@ -117,14 +118,21 @@ function placeNames(root) {
     const { offsetWidth: width, offsetHeight: height } = node;
     const x = scene.left + node.dataset.x * scene.width;
     const left = Math.min(Math.max(x - width / 2, yard.left + 6), yard.right - width - 6);
-    const top = Math.max(scene.top + node.dataset.y * scene.height - height, yard.top + 6);
+    const foot = scene.top + node.dataset.y * scene.height;
     // With room at the sides, so two names never read as one.
-    const box = { left: left - 4, top, right: left + width + 4, bottom: top + height };
-    const covers = taken.some((other) => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top);
-    const shown = !covers && x > yard.left && x < yard.right;
+    const box = [foot - height, foot - 2 * height]
+      .map((y) => Math.max(y, yard.top + 6))
+      .map((top) => ({ left: left - 4, top, right: left + width + 4, bottom: top + height }))
+      .find((spot) => !taken.some((other) => overlap(spot, other)));
+    const shown = box && x > yard.left && x < yard.right;
     node.style.visibility = shown ? "" : "hidden";
+    if (!shown) continue;
     node.style.left = `${left - scene.left}px`;
-    node.style.top = `${top - scene.top}px`;
-    if (shown) taken.push(box);
+    node.style.top = `${box.top - scene.top}px`;
+    taken.push(box);
   }
+}
+
+function overlap(one, other) {
+  return one.left < other.right && one.right > other.left && one.top < other.bottom && one.bottom > other.top;
 }
