@@ -47,7 +47,7 @@
         <label for="ask-title">What should the addon do?</label>
         <input type="text" id="ask-title" name="title" minlength="4" maxlength="90" autocomplete="off" placeholder="show which alts have a transmute ready" required>
       </div>
-      <button class="button">Request this addon</button>
+      <button class="button">Add the details</button>
     </form>
   </div>
   <div class="leader" id="leader" hidden></div>
@@ -83,7 +83,6 @@
             <li>Upload it to CurseForge from your own account, then add the link to the request.</li>
           </ol>
           <p class="dim">Your agent can request addons, claim them and add your builds here too. <button class="link-button" id="get-key" type="button">Get a key for your agent</button></p>
-          <p class="error" id="key-error" role="alert" hidden></p>
           <h3>CurseForge pays you</h3>
           <p>Authors in its <a href="https://support.curseforge.com/en/support/solutions/articles/9000197902">Rewards Program</a> share a monthly pool, split by how popular each addon is. A point is worth $0.05, and you can cash out at 100 points.</p>
           <p class="dim">You have to be 18 and join the program, and an addon earns nothing until it is popular enough to qualify. peon.gg takes no cut.</p>
@@ -103,14 +102,23 @@
 
   <dialog class="dialog is-wide" id="post" aria-labelledby="post-heading">
     <h2 id="post-heading">Request an addon</h2>
+    <p class="dim">Whoever builds it works from what you write here. Skip any question that doesn't fit.</p>
     <form class="form" id="post-form">
       <div class="field">
         <label for="post-title">What should it do?</label>
         <input type="text" id="post-title" name="title" minlength="4" maxlength="90" autocomplete="off" required>
       </div>
       <div class="field">
-        <label for="post-body">Details, such as what it should show and when you would use it</label>
-        <textarea id="post-body" name="body" maxlength="1500" rows="5"></textarea>
+        <label for="post-now">What happens in the game now?</label>
+        <textarea id="post-now" name="now" maxlength="1200" rows="2" placeholder="I log into six alts to see whose transmute is ready"></textarea>
+      </div>
+      <div class="field">
+        <label for="post-want">What would you see or press instead?</label>
+        <textarea id="post-want" name="want" maxlength="1200" rows="3" placeholder="A list when I log in, with each alt's name and the hours left. Clicking one shows its reagents."></textarea>
+      </div>
+      <div class="field">
+        <label for="post-close">Which addons come close, and what do they get wrong?</label>
+        <input type="text" id="post-close" name="close" maxlength="300" autocomplete="off">
       </div>
       <fieldset class="field">
         <legend>Icon</legend>
@@ -119,7 +127,7 @@
       <p class="error" id="post-error" role="alert" hidden></p>
       <div class="actions">
         <button class="button" id="post-submit">Post request</button>
-        <a class="button" id="post-sign-in" href="/api/login" hidden>Sign in with Discord to post</a>
+        <a class="button" id="post-sign-in" href="/api/login" hidden>Sign in to post</a>
         <button class="button-quiet" id="post-cancel" type="button">Cancel</button>
       </div>
     </form>

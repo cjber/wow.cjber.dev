@@ -420,12 +420,13 @@ textarea {
 .dialog.is-wide { width: min(620px, calc(100vw - 24px)); }
 .dialog::backdrop { background: var(--shade); }
 .dialog h2 { margin-bottom: 14px; }
+.dialog h2 + .dim { margin: -8px 0 14px; }
 .prompt { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-top: 8px; padding: 10px; background: var(--field); border: 1px solid var(--edge); border-radius: 4px; }
 .dialog .prompt { margin-block: 14px; }
 .dialog .prompt ~ .actions { margin-top: 16px; }
 .prompt code { min-width: 0; font: inherit; overflow-wrap: anywhere; user-select: all; }
 .dialog .button-quiet { padding-inline: 18px; }
-.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; max-height: 214px; padding: 8px; overflow-y: auto; background: var(--field); border: 1px solid var(--edge); border-radius: 4px; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; max-height: 118px; padding: 8px; overflow-y: auto; background: var(--field); border: 1px solid var(--edge); border-radius: 4px; }
 .icon-grid label { position: relative; display: grid; place-items: center; }
 .icon-grid input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .icon-grid .slot { width: 44px; height: 44px; }

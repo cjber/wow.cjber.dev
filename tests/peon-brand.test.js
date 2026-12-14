@@ -85,7 +85,9 @@ test("no page or script contains a dash, arrow, middle dot or emoji", () => {
 });
 
 test("each line in _headers sets one header", () => {
-  for (const line of read("_headers").split("\n").filter((text) => text.startsWith("  "))) {
+  for (const line of read("_headers")
+    .split("\n")
+    .filter((text) => text.startsWith("  "))) {
     assert.equal(line.match(/(?:^|\s)[A-Z][A-Za-z-]+: /g)?.length, 1, line);
   }
 });

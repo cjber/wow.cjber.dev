@@ -2,8 +2,9 @@
 // results and link previews. The page's module fills in the rest. An AI agent gets it as markdown, at
 // the same address with .md or when it asks for that type.
 
-import { requestMarkdown, wantsMarkdown } from "../../../lib/board-markdown.js";
+import { report } from "../../../lib/alerts.js";
 import { Refusal, visibleRequest } from "../../../lib/board.js";
+import { requestMarkdown, wantsMarkdown } from "../../../lib/board-markdown.js";
 
 export async function onRequestGet(context) {
   const { params, env, request } = context;
@@ -15,10 +16,11 @@ export async function onRequestGet(context) {
     if (id !== params.id || wantsMarkdown(request)) return await requestMarkdown(context, id);
     found = await visibleRequest(env.DB, Number(id));
   } catch (error) {
-    if (!(error instanceof Refusal)) throw error;
-    // Built from the asset's response, which carries the headers set in _headers.
-    const missing = await page("/404");
-    return new Response(missing.body, { status: 404, headers: missing.headers });
+    const refused = error instanceof Refusal;
+    if (!refused) context.waitUntil(report({ env, url: new URL(request.url) }, "GET /requests/:id", error));
+    // Built from the asset's response, which carries the headers set in _headers. After a failure the plain page asks the API again and shows its answer.
+    const instead = await page(refused ? "/404" : "/requests/");
+    return new Response(instead.body, { status: refused ? 404 : 500, headers: instead.headers });
   }
   const { title, body } = found;
   const url = new URL(`/requests/${id}`, request.url).href;
@@ -28,7 +30,9 @@ export async function onRequestGet(context) {
     .on('meta[name="description"], meta[property="og:description"]', set(body.slice(0, 155) || "An addon request for WoW: Forever."))
     .on('meta[property="og:title"]', set(title))
     .on('meta[property="og:url"]', set(url))
-    .on('link[rel="canonical"], link[rel="alternate"]', { element: (element) => void element.setAttribute("href", url + (element.getAttribute("rel") === "alternate" ? ".md" : "")) })
+    .on('link[rel="canonical"], link[rel="alternate"]', {
+      element: (element) => void element.setAttribute("href", url + (element.getAttribute("rel") === "alternate" ? ".md" : "")),
+    })
     .on("h1", { element: (element) => void element.setInnerContent(title) })
     .on("#prompt", { element: (element) => void element.setInnerContent(`Read ${url}.md and build the addon it asks for.`) })
     .on("#request-body", { element: (element) => void element.setInnerContent(body) })

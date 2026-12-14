@@ -90,7 +90,10 @@ test("el maps props and children onto an element", (t) => {
   assert.equal(node.children[2].tagName, "span");
   assert.equal(node.children[2].textContent, "Ann");
 
-  assert.deepEqual(node.listeners.map((listener) => listener.type), ["click", "keydown"]);
+  assert.deepEqual(
+    node.listeners.map((listener) => listener.type),
+    ["click", "keydown"],
+  );
   node.listeners[0].listener();
   assert.deepEqual(clicks, ["click"]);
   node.listeners[1].listener("Enter");

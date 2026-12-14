@@ -1,8 +1,12 @@
 # wow.cjber.dev
 
+[![CI](https://github.com/cjber/wow.cjber.dev/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cjber/wow.cjber.dev/actions/workflows/ci.yml) [![Uptime](https://github.com/cjber/wow.cjber.dev/actions/workflows/uptime.yml/badge.svg?branch=main)](https://github.com/cjber/wow.cjber.dev/actions/workflows/uptime.yml)
+
 The site for the World of Warcraft: Forever addons by Cillian Berragan, served at https://wow.cjber.dev, and https://peon.gg, where players request addons, vote for them, and put their AI agents to work building them.
 
 Cloudflare Pages (project `wow-cjber-dev`) deploys `site/` from `main` as is: static HTML, CSS and images, with no build step. Pages Functions in `functions/` add the live download counts. A second project, `peon`, deploys `peon/` the same way. Its functions in `peon/functions/` store the requests in a Cloudflare D1 database (`db/`), sign players in with Discord and read each build from CurseForge.
+
+To work on either site, run `npm ci`, `npm run gate` and `npm run browser`. [docs/operations.md](docs/operations.md) covers releases, alerts and the database.
 
 The icons in `peon/icons/` are the game's own, named by their file ID and fetched from [wago.tools](https://wago.tools/), and the village in `peon/village/` is rendered from the game's models. Both belong to Blizzard Entertainment and are outside this repository's MIT licence.
 
