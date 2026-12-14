@@ -444,7 +444,7 @@ test("signing in with Discord returns to the page it started from", async () => 
 });
 
 test("signing in never leaves the site", async () => {
-  for (const to of ["https://evil.example/x", "//evil.example/x", "/\\evil.example/x", "/.//evil.example/x", "/a/..//evil.example/x"]) {
+  for (const to of ["https://", "https://evil.example/x", "//evil.example/x", "/\\evil.example/x", "/.//evil.example/x", "/a/..//evil.example/x"]) {
     const { response } = await call(null, "GET", "/api/login?to=" + encodeURIComponent(to));
     const state = new URL(response.headers.get("Location")).searchParams.get("state");
     const done = await call(null, "GET", `/api/login/callback?code=c&state=${state}`, null, { Cookie: response.headers.get("Set-Cookie").split(";")[0] });

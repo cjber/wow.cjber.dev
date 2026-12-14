@@ -113,12 +113,26 @@ test("signing in goes to Discord, and old addresses go home", async ({ request }
   }
 });
 
+const accessibilityFailures = async (page) => {
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  return violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target.join(" "))]);
+};
+
+test("the request form keeps what was typed, has no accessibility failures and fits a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  await page.locator("#ask [name=title]").fill("Low ammo warning");
+  await page.locator("#ask button").click();
+  await expect(page.locator("#post-title")).toHaveValue("Low ammo warning");
+  expect(await accessibilityFailures(page)).toEqual([]);
+  expect(await page.locator("#post").evaluate((form) => form.scrollWidth - form.clientWidth)).toBe(0);
+});
+
 for (const path of ["/", "/requests/1", "/privacy/"]) {
   test(`${path} has no accessibility failures and fits a phone`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
-    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-    expect(violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target.join(" "))])).toEqual([]);
+    expect(await accessibilityFailures(page)).toEqual([]);
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 800 });
       expect([width, await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)]).toEqual([width, 0]);

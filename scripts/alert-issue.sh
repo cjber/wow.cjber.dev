@@ -8,7 +8,8 @@
 set -euo pipefail
 
 issues="repos/$GITHUB_REPOSITORY/issues"
-open="$(gh api --paginate "$issues?state=open&per_page=100" | jq -r '.[] | select(.title == env.TITLE) | .number' | sed -n 1p)"
+# Only issues this workflow opened: anyone can open one with the same title.
+open="$(gh api --paginate "$issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" | jq -r '.[] | select(.title == env.TITLE) | .number' | sed -n 1p)"
 
 case "$1" in
 failed)

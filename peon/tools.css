@@ -157,7 +157,7 @@ input[type="text"], select {
   border: 1px solid var(--edge);
   border-radius: 4px;
 }
-input::placeholder { color: var(--dim); opacity: 1; }
+:is(input, textarea)::placeholder { color: var(--dim); opacity: 1; }
 select { padding-right: 4px; }
 
 .seg {

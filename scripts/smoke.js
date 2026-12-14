@@ -1,7 +1,7 @@
 // Asks the live sites for the things they must always answer. Exits 1 and names what failed.
 // node scripts/smoke.js [peon.gg's origin, such as a preview's]
 
-const peon = process.argv[2] ?? "https://peon.gg";
+const peon = new URL(process.argv[2] ?? "https://peon.gg").origin;
 const TRIES = 3;
 const WAIT_MS = 20_000;
 
