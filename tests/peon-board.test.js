@@ -501,6 +501,7 @@ test("an addon that drops a version leaves only the requests for it", async () =
 });
 
 const leaders = async (period = "month") => {
+  kept.clear();
   const { requests, builds } = (await call(ANN, "GET", "/api/leaders"))[period];
   const points = (list) => list.map(({ name, score }) => [name, score]);
   return { requests: points(requests), builds: points(builds) };
@@ -524,9 +525,16 @@ test("points come from other players' votes and picks", async () => {
   const { requests, builds } = (await call(ANN, "GET", "/api/leaders")).month;
   assert.deepEqual([requests[0].title, requests[0].request, builds[0].title, builds[0].request], ["low ammo warning", id, "Alt Cooldowns", id]);
 
+  env.DB.sqlite.prepare("UPDATE picks SET created = 1").run();
+  await call(ANN, "PUT", `/api/builds/${build}/pick`);
+  assert.deepEqual((await leaders()).builds, [], "picking the same build again doesn't move it to this month");
+  env.DB.sqlite.prepare("UPDATE picks SET created = unixepoch()").run();
+
   await call(BOB, "DELETE", `/api/requests/${id}/vote`);
   await call(ADMIN, "DELETE", `/api/builds/${build}/pick`);
   assert.deepEqual(await leaders(), { requests: [], builds: [["Mirelle", 10]] });
+  await call(BOB, "DELETE", "/api/me");
+  assert.deepEqual((await leaders()).builds, [], "picks of a build whose player deleted their account give nothing");
   await call(ADMIN, "DELETE", `/api/requests/${id}`);
   assert.deepEqual(await leaders("all"), { requests: [], builds: [] });
 });
@@ -539,6 +547,7 @@ test("the month's points start again and standing keeps them all", async () => {
   env.DB.sqlite.prepare("UPDATE votes SET created = ?").run(Date.UTC(month.getUTCFullYear(), month.getUTCMonth()) / 1000 - 1);
   assert.deepEqual((await leaders()).requests, []);
   await call(BOB, "PUT", `/api/requests/${recent}/vote`);
+  kept.clear();
   const { month: now, all } = await call(ANN, "GET", "/api/leaders");
   assert.deepEqual([now.requests[0].score, now.requests[0].standing, now.requests[0].title], [1, 3, "a new one"]);
   assert.deepEqual([all.requests[0].score, all.requests[0].standing, all.requests[0].title], [3, 3, "an old one"]);

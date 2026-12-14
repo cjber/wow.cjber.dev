@@ -22,6 +22,7 @@ try {
   const render = () => {
     for (const [board, list] of Object.entries(leaders[period.elements.period.value])) {
       byId(board).replaceChildren(...placed(list).map(leaderRow));
+      byId(board).parentElement.hidden = list.length === 0;
       byId(`no-${board}`).hidden = list.length > 0;
     }
   };
@@ -53,6 +54,6 @@ function standingBar(points) {
     "span",
     { class: "rep", title },
     el("progress", { max: end - start || 1, value: points - start || Number(points === end), "aria-hidden": "true" }),
-    el("b", { text: name }),
+    el("b", {}, name, el("span", { class: "visually-hidden", text: `, ${title}` })),
   );
 }

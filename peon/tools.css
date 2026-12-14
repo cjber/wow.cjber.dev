@@ -231,7 +231,8 @@ a.button { display: grid; place-items: center; }
   padding: 13px 16px 11px;
   border-bottom: 1px solid var(--line);
 }
-.panel-head > :nth-child(2) { margin-left: auto; color: var(--dim); font-size: 15px; }
+.panel-head > :nth-child(2) { margin-left: auto; font-size: 15px; }
+.panel-head > span { color: var(--dim); }
 
 table { width: 100%; border-collapse: collapse; }
 td { padding: 7px 10px; border-bottom: 1px solid var(--row); }
@@ -373,9 +374,10 @@ textarea {
 .lead-head p { max-width: 70ch; margin-top: 6px; color: var(--dim); }
 .lead { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
 .lead table { table-layout: fixed; }
+.lead th { padding: 0; }
 .place { width: 52px; color: var(--dim); font: 700 25px/1 var(--title); }
 tr:first-child .place { color: var(--gold); }
-.lead :is(.who, a) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lead td :is(.who, a) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who { color: var(--bright); font-size: 18px; }
 .lead td a { font-size: 15px; }
 .stand { width: 158px; }
@@ -493,9 +495,11 @@ tr:first-child .place { color: var(--gold); }
   .leader :last-child { margin-left: 0; }
   .when, #requests .slot { display: none; }
   .vote-cell { width: 76px; }
-  .stand { width: 104px; }
-  .pts { width: 62px; }
-  .place { width: 44px; }
+  .lead td:not(:first-child) { padding-left: 6px; }
+  .lead td:not(:last-child) { padding-right: 6px; }
+  .stand { width: 92px; }
+  .pts { width: 76px; }
+  .place { width: 50px; }
   .request-head { grid-template-columns: 66px minmax(0, 1fr); }
   .request-head #icon { display: none; }
   .request-head h1 { font-size: 30px; }

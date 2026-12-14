@@ -48,7 +48,9 @@ fillIconPicker();
 fillVersions();
 ask.addEventListener("submit", (event) => {
   event.preventDefault();
-  openPost({ ...readPost(), title: ask.elements.title.value, versions: [version.value || "forever"] });
+  const answers = readPost();
+  if (!answers.versions.length) answers.versions.push(version.value || "forever");
+  openPost({ ...answers, title: ask.elements.title.value });
 });
 postForm.addEventListener("submit", sendPost);
 byId("post-cancel").addEventListener("click", () => post.close());
@@ -125,7 +127,7 @@ function renderBest({ month: best }) {
     byId(`best-${list}`).replaceChildren(
       ...placed(leaders.slice(0, 3)).map(({ place, name, score }) => el("li", {}, el("span", { text: place }), name, el("b", { text: score }))),
     );
-    byId(`best-${list}-title`).hidden = leaders.length === 0;
+    byId(`best-${list}-title`).hidden = byId(`best-${list}`).hidden = leaders.length === 0;
   }
   byId("best-panel").hidden = !best.requests.length && !best.builds.length;
 }
@@ -236,7 +238,7 @@ function openPost({ versions, ...answers }) {
   byId("post-sign-in").href = signInUrl();
   showError(byId("post-error"), "");
   post.showModal();
-  postForm.elements.now.focus();
+  postForm.elements.versions[0].focus();
   postForm.querySelector("#icons :checked").scrollIntoView({ block: "nearest" });
 }
 
