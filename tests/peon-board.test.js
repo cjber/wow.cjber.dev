@@ -47,6 +47,7 @@ const addon = (over = {}) => ({
   isAvailable: true,
   links: { websiteUrl: "https://www.curseforge.com/wow/addons/alt-cooldowns" },
   authors: [{ name: "Mirelle" }],
+  downloadCount: 1200,
   screenshots: [{ url: "https://media.forgecdn.net/a.png" }],
   latestFiles: [file(88568, "2026-12-01T00:00:00Z")],
   ...over,
@@ -195,8 +196,18 @@ test("a build shows what CurseForge says about it and is added once", async () =
   const id = await ask();
   await call(BOB, "POST", `/api/requests/${id}/builds`, link);
   const { builds } = await call(BOB, "GET", `/api/requests/${id}`);
-  assert.deepEqual([builds[0].name, builds[0].author, builds[0].image, builds[0].mine], ["Alt Cooldowns", "Mirelle", "https://media.forgecdn.net/a.png", 1]);
+  assert.deepEqual([builds[0].name, builds[0].author, builds[0].image, builds[0].downloads, builds[0].mine], ["Alt Cooldowns", "Mirelle", "https://media.forgecdn.net/a.png", 1200, 1]);
   assert.equal((await call(ANN, "POST", `/api/requests/${id}/builds`, link)).status, 409);
+});
+
+test("a build's downloads follow CurseForge, on the request and the home page", async () => {
+  const id = await ask();
+  await call(BOB, "POST", `/api/requests/${id}/builds`, link);
+  mods = [addon({ downloadCount: 5400 })];
+  env.DB.sqlite.prepare("UPDATE builds SET checked = 0").run();
+  await call(ANN, "GET", `/api/requests/${id}`);
+  assert.equal((await call(ANN, "GET", `/api/requests/${id}`)).builds[0].downloads, 5400);
+  assert.equal((await call(ANN, "GET", "/api/board")).builds[0].downloads, 5400);
 });
 
 test("only a public WoW: Forever addon with a screenshot can be added", async () => {

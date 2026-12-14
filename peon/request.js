@@ -1,7 +1,8 @@
 // One request: its builds to try, the comments, and who is building it. The title and text are already in the page.
 
+import { briefFor } from "./lib/brief.js";
 import { el, slot } from "./lib/data.js";
-import { accountLine, api, askedBy, askToSignIn, countButton, day, itemActions, plural, showError, signInUrl, voteButton, webUrl } from "./lib/requests.js";
+import { accountLine, api, askedBy, askToSignIn, countButton, day, itemActions, openDialog, plural, showError, signInUrl, voteButton, webUrl } from "./lib/requests.js";
 
 const RATINGS = [
   ["works", "Works"],
@@ -18,6 +19,7 @@ let page;
 // The build whose open problems the comments are narrowed to.
 let problemsOf = null;
 
+byId("open-brief").addEventListener("click", openBrief);
 byId("claim").addEventListener("click", () => send("build it", byId("claim-error"), () => api(myClaim() ? "DELETE" : "PUT", path + "/claim")));
 buildForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -66,6 +68,25 @@ function myClaim() {
   return page.claims.find(({ mine }) => mine);
 }
 
+function openBrief() {
+  if (!page) return;
+  const text = el("textarea", { class: "brief", "aria-label": "The brief", readonly: true, rows: 14, text: briefFor(page.request, location.origin + location.pathname) });
+  const copy = el("button", { type: "button", class: "button", autofocus: true, text: "Copy the brief" });
+  const status = el("p", { class: "dim", role: "status" });
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(text.value);
+      status.textContent = "Copied. Paste it into your agent.";
+    } catch {
+      text.select();
+      status.textContent = "Your browser blocked the copy. The text is selected, so copy it from there.";
+    }
+  });
+  const close = el("button", { type: "button", class: "button-quiet", text: "Close", onclick: () => dialog.close() });
+  const dialog = openDialog("The brief for your agent", el("div", { class: "form" }, text, status, el("div", { class: "actions" }, copy, close)));
+  dialog.classList.add("is-wide");
+}
+
 // One change at a time, then the page as the server now has it.
 async function send(action, error, change) {
   if (!page) return;
@@ -93,7 +114,7 @@ function renderBuilds() {
 // A player has one pick for a request, so `picks` holds the pick button of every build.
 function buildCard(build, picks) {
   const { me } = page;
-  const { id, name, author, image, released, problems, gone } = build;
+  const { id, name, author, image, downloads, released, problems, gone } = build;
   const url = webUrl(build.url)?.href;
   const src = webUrl(image)?.href;
   const error = el("p", { class: "error", role: "alert", hidden: true });
@@ -124,7 +145,7 @@ function buildCard(build, picks) {
     el(
       "div",
       { class: "build-info" },
-      el("div", { class: "build-top" }, el("div", {}, el("h3", {}, el("a", { href: url, text: name })), el("p", { class: "dim", text: `${author}, ${day(released)}` })), pick.node),
+      el("div", { class: "build-top" }, el("div", {}, el("h3", {}, el("a", { href: url, text: name })), el("p", { class: "dim", text: `${author}, ${plural(downloads, "download")}, updated ${day(released)}` })), pick.node),
       el("div", { class: "ratings" }, ratings.map(({ node }) => node)),
       error,
       el(
@@ -170,8 +191,7 @@ function renderComments() {
 
 function renderBuilders() {
   const claim = byId("claim");
-  claim.textContent = myClaim() ? "Stop building this" : "I'll build this";
-  claim.className = myClaim() ? "button-quiet" : "button";
+  claim.textContent = myClaim() ? "Stop building this" : "I'm building this";
   byId("builders").replaceChildren(...page.claims.map(({ user, created }) => el("li", {}, el("b", { text: user }), el("span", { class: "dim", text: "since " + day(created) }))));
   byId("builders-panel").hidden = page.claims.length === 0;
 }

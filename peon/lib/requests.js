@@ -15,7 +15,7 @@ export async function api(method, path, body) {
   return answer;
 }
 
-export const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
+export const plural = (count, word) => `${count.toLocaleString("en-GB")} ${word}${count === 1 ? "" : "s"}`;
 
 /** "6 Dec", with the year when it is not this one. */
 export function day(seconds, today = new Date()) {
@@ -52,7 +52,7 @@ export function showError(node, message) {
   node.hidden = !message;
 }
 
-function openDialog(title, ...content) {
+export function openDialog(title, ...content) {
   const dialog = el("dialog", { class: "dialog", "aria-labelledby": "dialog-title" }, el("h2", { id: "dialog-title", text: title }), content);
   dialog.addEventListener("close", () => dialog.remove());
   document.body.append(dialog);

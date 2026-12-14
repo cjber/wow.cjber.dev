@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { el, formatMoney, formatTime, loadData } from "../peon/lib/data.js";
+import { el, loadData } from "../peon/lib/data.js";
 
 class FakeElement {
   constructor(tag) {
@@ -33,61 +33,20 @@ function withFakeDocument(t) {
   });
 }
 
-test("formatTime shows seconds, minutes and hours", () => {
-  const cases = [
-    [0, "0s"],
-    [45, "45s"],
-    [59.4, "59s"],
-    [89.6, "1m 30s"],
-    [599, "9m 59s"],
-    [3600, "1h 0m"],
-    [7385, "2h 3m"],
-    [172800, "48h 0m"],
-    [-5, "0s"],
-    [Number.NaN, "unknown"],
-    [Number.POSITIVE_INFINITY, "unknown"],
-    [undefined, "unknown"],
-  ];
-  for (const [seconds, expected] of cases) {
-    assert.equal(formatTime(seconds), expected, String(seconds));
-  }
-});
-
-test("formatMoney names the gold, silver and copper parts", () => {
-  const cases = [
-    [0, "0c"],
-    [7, "7c"],
-    [59.6, "60c"],
-    [99.6, "1s"],
-    [100, "1s"],
-    [120, "1s 20c"],
-    [10050, "1g 50c"],
-    [10000, "1g"],
-    [1234567, "123g 45s 67c"],
-    [-12345, "-1g 23s 45c"],
-    [-5, "-5c"],
-    [-0.4, "0c"],
-    [Number.NaN, "unknown"],
-  ];
-  for (const [copper, expected] of cases) {
-    assert.equal(formatMoney(copper), expected, String(copper));
-  }
-});
-
 test("loadData fetches the data file beside the module", async (t) => {
   const requested = [];
   const previous = globalThis.fetch;
   globalThis.fetch = async (input) => {
     requested.push(String(input));
-    return { ok: true, status: 200, json: async () => ({ places: [{ id: "taxi2" }] }) };
+    return { ok: true, status: 200, json: async () => ({ wide: { plots: [] } }) };
   };
   t.after(() => {
     globalThis.fetch = previous;
   });
 
-  assert.deepEqual(await loadData("travel.json"), { places: [{ id: "taxi2" }] });
+  assert.deepEqual(await loadData("village.json"), { wide: { plots: [] } });
   assert.equal(requested.length, 1);
-  assert.match(requested[0], /\/peon\/data\/travel\.json$/);
+  assert.match(requested[0], /\/peon\/data\/village\.json$/);
 });
 
 test("loadData throws on a bad status", async (t) => {
@@ -97,7 +56,7 @@ test("loadData throws on a bad status", async (t) => {
     globalThis.fetch = previous;
   });
 
-  await assert.rejects(loadData("maps.json"), /maps\.json.*404/);
+  await assert.rejects(loadData("village.json"), /village\.json.*404/);
 });
 
 test("el maps props and children onto an element", (t) => {
@@ -109,27 +68,27 @@ test("el maps props and children onto an element", (t) => {
     "div",
     {
       class: "panel",
-      text: "Journey",
-      dataset: { step: "1", mode: "flight" },
+      text: "Build it",
+      dataset: { step: "1", mode: "brief" },
       "aria-live": "polite",
       onclick: () => clicks.push("click"),
       keydown: (event) => presses.push(event),
     },
-    "Auberdine",
+    "Request",
     null,
-    ["to", el("span", { text: "Menethil" })],
+    ["by", el("span", { text: "Ann" })],
   );
 
   assert.equal(node.tagName, "div");
   assert.equal(node.className, "panel");
-  assert.equal(node.textContent, "Journey");
-  assert.deepEqual(node.dataset, { step: "1", mode: "flight" });
+  assert.equal(node.textContent, "Build it");
+  assert.deepEqual(node.dataset, { step: "1", mode: "brief" });
   assert.equal(node.attributes["aria-live"], "polite");
   assert.equal(node.children.length, 3);
-  assert.equal(node.children[0], "Auberdine");
-  assert.equal(node.children[1], "to");
+  assert.equal(node.children[0], "Request");
+  assert.equal(node.children[1], "by");
   assert.equal(node.children[2].tagName, "span");
-  assert.equal(node.children[2].textContent, "Menethil");
+  assert.equal(node.children[2].textContent, "Ann");
 
   assert.deepEqual(node.listeners.map((listener) => listener.type), ["click", "keydown"]);
   node.listeners[0].listener();
@@ -141,8 +100,8 @@ test("el maps props and children onto an element", (t) => {
 test("el sets plain attributes and keeps zero values", (t) => {
   withFakeDocument(t);
 
-  const link = el("a", { href: "route/", id: "plan", "data-count": 0, hidden: true, title: null });
-  assert.equal(link.attributes.href, "route/");
+  const link = el("a", { href: "requests/", id: "plan", "data-count": 0, hidden: true, title: null });
+  assert.equal(link.attributes.href, "requests/");
   assert.equal(link.attributes.id, "plan");
   assert.equal(link.attributes["data-count"], "0");
   assert.equal(link.attributes.hidden, "");

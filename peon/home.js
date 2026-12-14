@@ -1,4 +1,4 @@
-// The board of addon requests. The tables under it are part of the page itself.
+// The home page: the village, the form to ask for an addon, and the board of requests.
 
 import { el, slot } from "./lib/data.js";
 import { ICON_CHOICES } from "./lib/icon-choices.js";
@@ -61,7 +61,6 @@ function render() {
   byId("latest-panel").hidden = work.length === 0;
   byId("released").replaceChildren(...builds.slice(0, 2).map(releasedRow));
   byId("released-panel").hidden = builds.length === 0;
-  byId("board-side").hidden = work.length === 0;
 }
 
 // The house being built is the request somebody claimed last, or the top one while nobody has claimed any.
@@ -118,14 +117,14 @@ function workRow({ who, did, what, request, created }) {
   return el("li", {}, el("time", { text: day(created) }), el("span", {}, el("b", { text: who }), ` ${did} `, requestLink(request, what)));
 }
 
-function releasedRow({ request, name, author, image, picks, created }) {
+function releasedRow({ request, name, author, image, downloads, picks, created }) {
   const href = `/requests/${request}`;
   const src = webUrl(image)?.href;
   return el(
     "li",
     {},
     src && el("a", { class: "shot", href }, el("img", { src, alt: `${name} in the game`, loading: "lazy" })),
-    el("span", {}, el("a", { href, text: name }), el("small", { text: author + (picks ? `, picked by ${plural(picks, "player")}` : "") })),
+    el("span", {}, el("a", { href, text: name }), el("small", { text: [author, plural(downloads, "download"), picks > 0 && `picked by ${plural(picks, "player")}`].filter(Boolean).join(", ") })),
     el("span", { class: "dim", text: day(created) }),
   );
 }

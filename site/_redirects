@@ -1,3 +1,3 @@
-# Temporary redirects, so browsers do not keep them if the tools move again.
+# Temporary redirects, so browsers do not keep them if peon.gg moves.
 /tools https://peon.gg/ 302
-/tools/* https://peon.gg/:splat 302
+/tools/* https://peon.gg/ 302
