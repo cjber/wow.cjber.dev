@@ -36,6 +36,10 @@ byId("show-all").addEventListener("click", () => {
   renderRequests();
 });
 
+if (new URLSearchParams(location.search).has("sign-in")) {
+  showError(boardError, "Discord could not sign you in. Try again.");
+  history.replaceState(null, "", "/");
+}
 try {
   board = await api("GET", "/api/board");
   render();
@@ -109,7 +113,7 @@ function releasedRow({ request, name, author, image, picks, created }) {
     "li",
     {},
     src && el("a", { class: "shot", href }, el("img", { src, alt: `${name} in the game`, loading: "lazy" })),
-    el("span", {}, el("a", { href, text: name }), el("small", { text: author + (picks ? `, picked by ${picks}` : "") })),
+    el("span", {}, el("a", { href, text: name }), el("small", { text: author + (picks ? `, picked by ${plural(picks, "player")}` : "") })),
     el("span", { class: "dim", text: day(created) }),
   );
 }

@@ -23,12 +23,12 @@ test("counts read as one or many", () => {
 test("claims and builds are listed together, newest first", () => {
   const claims = [{ request: 1, title: "low ammo warning", user: "Ann", created: 20 }];
   const builds = [
-    { request: 2, name: "Ready Check", author: "Bo", created: 30 },
-    { request: 3, name: "Bags", author: "Cy", created: 10 },
+    { request: 2, name: "Ready Check", title: "ready check with a timer", created: 30 },
+    { request: 3, name: "Bags", title: "one big bag", created: 10 },
   ];
   assert.deepEqual(latestWork(claims, builds).map(({ who, did, what }) => [who, did, what].join(" ")), [
-    "Bo released Ready Check",
+    "Ready Check was added to ready check with a timer",
     "Ann is building low ammo warning",
-    "Cy released Bags",
+    "Bags was added to one big bag",
   ]);
 });

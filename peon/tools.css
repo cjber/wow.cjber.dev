@@ -74,7 +74,7 @@ h3 { font-size: 20px; }
 
 a { color: var(--gold); text-decoration: none; }
 a:hover { text-decoration: underline; }
-p a { text-decoration: underline; text-underline-offset: 2px; }
+:is(p, .latest) a { text-decoration: underline; text-underline-offset: 2px; }
 
 button, input, select { font: inherit; color: inherit; }
 button, select, label:has(input) { cursor: pointer; }

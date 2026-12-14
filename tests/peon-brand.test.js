@@ -28,6 +28,7 @@ const SCRIPTS = [
   "privacy/privacy.js",
   "lib/map.js",
   "lib/requests.js",
+  "lib/village.js",
   "lib/icon-choices.js",
 ];
 const css = read("tools.css").replace(/\/\*[\s\S]*?\*\//g, "");

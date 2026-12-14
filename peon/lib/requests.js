@@ -26,7 +26,7 @@ export function day(seconds, today = new Date()) {
 
 /** A link that came from the database, or null when it is not a web address. */
 export function webUrl(text) {
-  const url = URL.parse(text);
+  const url = URL.canParse(text) && new URL(text);
   return url && /^https?:$/.test(url.protocol) ? url : null;
 }
 
@@ -43,7 +43,7 @@ export function askedBy({ user, source }) {
 export function latestWork(claims, builds) {
   return [
     ...claims.map(({ user, title, request, created }) => ({ who: user, did: "is building", what: title, request, created })),
-    ...builds.map(({ author, name, request, created }) => ({ who: author, did: "released", what: name, request, created })),
+    ...builds.map(({ name, title, request, created }) => ({ who: name, did: "was added to", what: title, request, created })),
   ].sort((a, b) => b.created - a.created);
 }
 
@@ -66,7 +66,8 @@ export function askToSignIn(action) {
   openDialog(`Sign in with Discord to ${action}`, el("div", { class: "actions" }, el("a", { class: "button", href: signInUrl(), text: "Sign in" }), cancelButton()));
 }
 
-// A dialog with one action that can fail. `act` gets the form and resolves when it is done.
+// A dialog with one action that can fail. `act` resolves when it is done, to the element that gets the focus if
+// the button that opened the dialog is gone.
 function openForm(title, content, button, act) {
   const error = el("p", { class: "error", role: "alert", hidden: true });
   const submit = el("button", { class: "button", text: button });
@@ -76,8 +77,9 @@ function openForm(title, content, button, act) {
     event.preventDefault();
     submit.disabled = true;
     try {
-      await act(form);
+      const next = await act();
       dialog.close();
+      next?.focus();
     } catch (failure) {
       showError(error, failure.message);
     }
@@ -100,7 +102,7 @@ export function itemActions({ me, kind, item, name, removed }) {
   const remove = () =>
     confirmAction(`Remove ${name}?`, "It disappears for everyone and cannot be brought back.", "Remove", async () => {
       await api("DELETE", `/api/${kind}/${item.id}`);
-      await removed();
+      return removed();
     });
   const button = (text, onclick) => el("button", { type: "button", class: "quiet-action", onclick }, text, el("span", { class: "visually-hidden", text: " " + name }));
   return el("span", { class: "item-actions" }, button("Report", report), (item.mine || me?.admin) && button("Remove", remove));
@@ -112,8 +114,8 @@ export function itemActions({ me, kind, item, name, removed }) {
  */
 export function countButton({ me, path, action, words, name, on, count, error, changed }) {
   const number = el("b");
-  const word = el("span");
-  const node = el("button", { type: "button" }, number, word, el("span", { class: "visually-hidden", text: ": " + name }));
+  const word = el("span", { "aria-hidden": "true" });
+  const node = el("button", { type: "button" }, number, word, el("span", { class: "visually-hidden", text: ` ${words[0]}: ${name}` }));
   let busy = false;
   const button = {
     node,

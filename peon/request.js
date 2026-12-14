@@ -56,6 +56,12 @@ async function load() {
   renderBuilders();
 }
 
+// Loads the page again and gives the heading that takes the focus from what was removed.
+async function reloadTo(heading) {
+  await load();
+  return byId(heading);
+}
+
 function myClaim() {
   return page.claims.find(({ mine }) => mine);
 }
@@ -87,7 +93,7 @@ function renderBuilds() {
 // A player has one pick for a request, so `picks` holds the pick button of every build.
 function buildCard(build, picks) {
   const { me } = page;
-  const { id, name, author, image, released, problems } = build;
+  const { id, name, author, image, released, problems, gone } = build;
   const url = webUrl(build.url)?.href;
   const src = webUrl(image)?.href;
   const error = el("p", { class: "error", role: "alert", hidden: true });
@@ -124,9 +130,9 @@ function buildCard(build, picks) {
       el(
         "p",
         { class: "build-links" },
-        el("a", { href: url, text: "Get it on CurseForge" }),
+        gone ? el("span", { class: "dim", text: "Not on CurseForge at the moment" }) : el("a", { href: url, text: "Get it on CurseForge" }),
         problems > 0 && el("button", { type: "button", class: "link-button", text: plural(problems, "problem"), onclick: () => showProblems(build) }),
-        itemActions({ me, kind: "builds", item: build, name, removed: load }),
+        itemActions({ me, kind: "builds", item: build, name, removed: () => reloadTo("builds-title") }),
       ),
     ),
   );
@@ -148,7 +154,7 @@ function renderComments() {
     ...shown.map((comment) => {
       const about = builds.find(({ id }) => id === comment.build)?.name;
       const when = el("span", { class: "dim", text: [about, day(comment.created)].filter(Boolean).join(", ") });
-      const actions = itemActions({ me, kind: "comments", item: comment, name: `the comment by ${comment.user}`, removed: load });
+      const actions = itemActions({ me, kind: "comments", item: comment, name: `the comment by ${comment.user}`, removed: () => reloadTo("comments-title") });
       return el("li", {}, el("p", { class: "comment-head" }, el("b", { text: comment.user }), when, actions), el("p", { class: "written", text: comment.body }));
     }),
   );

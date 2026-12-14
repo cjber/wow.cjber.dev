@@ -1,4 +1,4 @@
-// The requests API of peon.gg, run whole against SQLite with the real migration. Only Discord and CurseForge are faked.
+// The requests API of peon.gg, run whole against SQLite with the real migrations. Only Discord, CurseForge and the edge cache are faked.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -7,7 +7,8 @@ import test, { afterEach, beforeEach } from "node:test";
 import { handle } from "../lib/board-api.js";
 
 const SITE = "https://peon.gg";
-const schema = fs.readFileSync(new URL("../db/migrations/0001_requests.sql", import.meta.url), "utf8");
+const migrations = new URL("../db/migrations/", import.meta.url);
+const schema = fs.readdirSync(migrations).sort().map((name) => fs.readFileSync(new URL(name, migrations), "utf8")).join("\n");
 const DAY = 86_400;
 const seconds = () => Math.floor(Date.now() / 1000);
 
@@ -38,6 +39,7 @@ const BOB = { id: idAged(900, 2), name: "Bob" };
 const NEW = { id: idAged(3), name: "New" };
 const ADMIN = { id: idAged(900, 3), name: "Admin" };
 
+const file = (version, fileDate) => ({ fileDate, sortableGameVersions: [{ gameVersionTypeId: version }] });
 const addon = (over = {}) => ({
   id: 77,
   slug: "alt-cooldowns",
@@ -46,8 +48,7 @@ const addon = (over = {}) => ({
   links: { websiteUrl: "https://www.curseforge.com/wow/addons/alt-cooldowns" },
   authors: [{ name: "Mirelle" }],
   screenshots: [{ url: "https://media.forgecdn.net/a.png" }],
-  latestFilesIndexes: [{ gameVersionTypeId: 88568 }],
-  dateReleased: "2026-12-01T00:00:00Z",
+  latestFiles: [file(88568, "2026-12-01T00:00:00Z")],
   ...over,
 });
 
@@ -56,6 +57,7 @@ let env;
 let sent;
 let mods;
 let background;
+let kept;
 
 beforeEach(() => {
   env = {
@@ -69,6 +71,8 @@ beforeEach(() => {
   sent = [];
   mods = [addon()];
   background = [];
+  kept = new Map();
+  globalThis.caches = { default: { match: async (key) => kept.get(key)?.clone(), put: async (key, response) => void kept.set(key, response) } };
   globalThis.fetch = async (url, init = {}) => {
     sent.push({ url, init });
     if (url.startsWith("https://api.curseforge.com/")) return Response.json({ data: mods });
@@ -81,6 +85,7 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = realFetch;
+  delete globalThis.caches;
 });
 
 async function signIn({ id, name }) {
@@ -138,6 +143,23 @@ test("writing needs a signed-in account at least a month old, from this site", a
 test("a player can post five requests a day", async () => {
   for (let n = 0; n < 5; n++) await ask(ANN, `request ${n}`);
   assert.equal((await call(ANN, "POST", "/api/requests", { title: "one more", body: "", icon: 132382 })).status, 429);
+  await call(ANN, "DELETE", "/api/me");
+  assert.equal((await call(ANN, "POST", "/api/requests", { title: "one more", body: "", icon: 132382 })).status, 429, "a new account on the same Discord login");
+});
+
+test("requests sent together cannot pass the daily limit", async () => {
+  await signIn(ANN);
+  const answers = await Promise.all(Array.from({ length: 8 }, (_, n) => call(ANN, "POST", "/api/requests", { title: `request ${n}`, body: "", icon: 132382 })));
+  assert.equal(answers.filter(({ status }) => status === 201).length, 5);
+});
+
+test("links that CurseForge does not know count towards the daily limit", async () => {
+  const id = await ask();
+  mods = [];
+  for (let n = 0; n < 20; n++) assert.equal((await call(BOB, "POST", `/api/requests/${id}/builds`, link)).status, 404);
+  const before = sent.length;
+  assert.equal((await call(BOB, "POST", `/api/requests/${id}/builds`, link)).status, 429);
+  assert.equal(sent.length, before);
 });
 
 test("a claim shows until it is two weeks old or its builder adds an addon", async () => {
@@ -164,7 +186,7 @@ test("only a public WoW: Forever addon with a screenshot can be added", async ()
   const id = await ask();
   const add = async (url) => (await call(BOB, "POST", `/api/requests/${id}/builds`, { url })).status;
   for (const url of ["nonsense", "https://evil.example/wow/addons/alt-cooldowns", "https://www.curseforge.com/minecraft/mc-mods/jei", undefined]) assert.equal(await add(url), 400, url);
-  for (const [over, status] of [[{ screenshots: [] }, 400], [{ latestFilesIndexes: [{ gameVersionTypeId: 517 }] }, 400], [{ isAvailable: false }, 404]]) {
+  for (const [over, status] of [[{ screenshots: [] }, 400], [{ latestFiles: [file(517, "2026-12-01T00:00:00Z")] }, 400], [{ isAvailable: false }, 404]]) {
     mods = [addon(over)];
     assert.equal(await add(link.url), status);
   }
@@ -194,10 +216,52 @@ test("a problem counts against a build until its next release", async () => {
   await call(ANN, "POST", `/api/requests/${id}/comments`, { body: "forgets my alts", build });
   assert.equal((await read()).problems, 1);
 
-  mods = [addon({ dateReleased: new Date(Date.now() + 1000).toISOString() })];
-  env.DB.sqlite.prepare("UPDATE builds SET checked = 0").run();
-  await read();
+  const later = new Date(Date.now() + 1000).toISOString();
+  const release = async (version) => {
+    mods = [addon({ latestFiles: [file(88568, "2026-12-01T00:00:00Z"), file(version, later)] })];
+    env.DB.sqlite.prepare("UPDATE builds SET checked = 0").run();
+    await read();
+  };
+  await release(517);
+  assert.equal((await read()).problems, 1, "a file for another version of the game fixes nothing here");
+  await release(88568);
   assert.equal((await read()).problems, 0);
+});
+
+test("an addon CurseForge no longer lists is marked, and is asked about once an hour", async () => {
+  const id = await ask();
+  await call(BOB, "POST", `/api/requests/${id}/builds`, link);
+  mods = [];
+  env.DB.sqlite.prepare("UPDATE builds SET checked = 0").run();
+  const before = sent.length;
+  const read = async () => (await call(ANN, "GET", `/api/requests/${id}`)).builds[0];
+  await read();
+  assert.equal((await read()).gone, 1);
+  assert.equal(sent.length - before, 1);
+  assert.equal((await call(ANN, "GET", "/api/board")).builds.length, 0);
+});
+
+test("a build its author took off can be added again, one a moderator took off cannot", async () => {
+  const id = await ask();
+  const add = async () => (await call(BOB, "POST", `/api/requests/${id}/builds`, link)).status;
+  const build = async () => (await call(BOB, "GET", `/api/requests/${id}`)).builds[0]?.id;
+  assert.equal(await add(), 201);
+  await call(BOB, "DELETE", `/api/builds/${await build()}`);
+  assert.equal(await build(), undefined);
+  assert.equal(await add(), 201);
+  await call(ADMIN, "DELETE", `/api/builds/${await build()}`);
+  assert.equal(await add(), 409);
+});
+
+test("visitors who are not signed in share a copy of a page that names no one as signed in", async () => {
+  await ask();
+  await call(ANN, "GET", "/api/board");
+  assert.equal(kept.size, 0);
+  const first = await call(null, "GET", "/api/board");
+  await ask(BOB, "a later one");
+  const second = await call(null, "GET", "/api/board");
+  assert.deepEqual([second.me, second.requests], [null, first.requests]);
+  assert.equal((await call(ANN, "GET", "/api/board")).requests.length, 2);
 });
 
 test("a problem cannot be filed against another request's build", async () => {
@@ -218,10 +282,10 @@ test("only its author or the admin can remove something", async () => {
 
 test("new requests and reports reach the site's Discord channel without pinging anyone", async () => {
   const id = await ask(ANN, "@everyone look");
-  await call(BOB, "POST", "/api/reports", { kind: "requests", id, reason: "spam" });
+  await call(BOB, "POST", "/api/reports", { kind: "requests", id, reason: "spam\n# [see](https://evil.example)" });
   const posts = sent.filter(({ url }) => url === env.DISCORD_WEBHOOK_URL).map(({ init }) => JSON.parse(init.body));
   assert.equal(posts.length, 2);
-  assert.match(posts[1].content, new RegExp(`Bob.*spam\\n<https://peon.gg/requests/${id}>`));
+  assert.match(posts[1].content, new RegExp(`^Report from Bob.*: spam \\\\# \\\\\\[see\\\\\\]\\\\\\(https://evil.example\\\\\\)\\n<https://peon.gg/requests/${id}>$`));
   for (const post of posts) assert.deepEqual(post.allowed_mentions, { parse: [] });
 });
 
@@ -233,7 +297,8 @@ test("signing in with Discord returns to the page it started from", async () => 
   const state = authorize.searchParams.get("state");
   const loginCookie = start.response.headers.get("Set-Cookie").split(";")[0];
 
-  assert.equal((await call(null, "GET", "/api/login/callback?code=c&state=wrong", null, { Cookie: loginCookie })).status, 400);
+  const wrong = await call(null, "GET", "/api/login/callback?code=c&state=wrong", null, { Cookie: loginCookie });
+  assert.equal(wrong.response.headers.get("Location"), "/?sign-in=failed");
   const done = await call(null, "GET", `/api/login/callback?code=c&state=${state}`, null, { Cookie: loginCookie });
   assert.equal(done.response.headers.get("Location"), "https://peon.gg/requests/5");
   const session = done.response.headers.getSetCookie().find((value) => value.startsWith("__Host-session="));
@@ -246,9 +311,11 @@ test("signing in with Discord returns to the page it started from", async () => 
 });
 
 test("signing in never leaves the site", async () => {
-  for (const to of ["https://evil.example/x", "//evil.example/x", "/\\evil.example/x"]) {
+  for (const to of ["https://evil.example/x", "//evil.example/x", "/\\evil.example/x", "/.//evil.example/x", "/a/..//evil.example/x"]) {
     const { response } = await call(null, "GET", "/api/login?to=" + encodeURIComponent(to));
-    assert.ok(response.headers.get("Set-Cookie").split(";")[0].endsWith("%2F"), to);
+    const state = new URL(response.headers.get("Location")).searchParams.get("state");
+    const done = await call(null, "GET", `/api/login/callback?code=c&state=${state}`, null, { Cookie: response.headers.get("Set-Cookie").split(";")[0] });
+    assert.equal(new URL(done.response.headers.get("Location"), SITE).origin, SITE, to);
   }
 });
 
