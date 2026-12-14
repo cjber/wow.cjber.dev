@@ -16,18 +16,32 @@
       <stop offset="0.5" stop-color="#f2c14e"/>
       <stop offset="1" stop-color="#b3741c"/>
     </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
   </defs>
 
   <!-- Frame and background: identical in every addon. -->
   <rect x="6" y="6" width="244" height="244" rx="28" fill="url(#gold)"/>
   <rect x="16" y="16" width="224" height="224" rx="20" fill="url(#bg)"/>
 
-  <!-- Emblem: an open field journal and a small star. -->
-  <path d="M36 86 C64 70 100 72 122 88 L122 196 C100 182 66 182 42 196 Z M134 88 C156 72 192 70 220 86 L214 196 C190 182 156 182 134 196 Z M122 88 H134 V196 H122 Z" fill="#000" opacity="0.45" transform="translate(4 5)"/>
-  <path d="M36 86 C64 70 100 72 122 88 L122 196 C100 182 66 182 42 196 Z" fill="url(#emblem)" stroke="#5a360c" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M134 88 C156 72 192 70 220 86 L214 196 C190 182 156 182 134 196 Z" fill="url(#emblem)" stroke="#5a360c" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M122 88 H134 V196 H122 Z" fill="url(#emblem)" stroke="#5a360c" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M58 112 C78 104 98 106 110 112 M58 138 C78 130 98 132 110 138 M58 164 C78 156 98 158 110 164" fill="none" stroke="#5a360c" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
-  <path d="M146 112 C158 106 178 104 198 112 M146 138 C158 132 178 130 198 138 M146 164 C158 158 178 156 198 164" fill="none" stroke="#5a360c" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
-  <path d="M128 32 L133.5 50.5 L152 56 L133.5 61.5 L128 80 L122.5 61.5 L104 56 L122.5 50.5 Z" fill="url(#emblem)" stroke="#5a360c" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Emblem: an open field journal, notes on the left page and a paw print on the right. -->
+  <path d="M128 76 C102 60 66 58 36 68 L36 192 C66 182 102 184 128 200 C154 184 190 182 220 192 L220 68 C190 58 154 60 128 76 Z" fill="#000" opacity="0.45" transform="translate(4 5)"/>
+  <path d="M128 76 C102 60 66 58 36 68 L36 192 C66 182 102 184 128 200 C154 184 190 182 220 192 L220 68 C190 58 154 60 128 76 Z" fill="url(#emblem)" stroke="#5a360c" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M128 82 C104 68 70 66 44 74 L44 116 C70 108 104 110 128 124 C152 110 186 108 212 116 L212 74 C186 66 152 68 128 82 Z" fill="url(#shine)"/>
+  <path d="M128 76 V200" stroke="#5a360c" stroke-width="5" stroke-linecap="round"/>
+  <g stroke="#5a360c" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M56 100 C76 95 96 96 112 102"/>
+    <path d="M56 122 C76 117 96 118 112 124"/>
+    <path d="M56 144 C76 139 96 140 112 146"/>
+    <path d="M56 166 C70 162 82 162 92 165"/>
+  </g>
+  <g fill="#5a360c">
+    <ellipse cx="174" cy="150" rx="19" ry="16"/>
+    <circle cx="151" cy="122" r="8"/>
+    <circle cx="165" cy="108" r="8"/>
+    <circle cx="183" cy="108" r="8"/>
+    <circle cx="197" cy="122" r="8"/>
+  </g>
 </svg>

@@ -11,6 +11,7 @@ Two static sites for World of Warcraft players. `site/` is the page of the owner
 - `node e2e/serve.js 8799`: peon.gg at https://localhost:8799 with the browser tests' players and requests. To act as a player, send their token from `e2e/seed.js` as the `__Host-session` cookie.
 - [docs/operations.md](docs/operations.md): releases, migrations (applied before the merge that needs them), alerts, rollback, restoring the database, secrets and moderation.
 - `scripts/sync-screenshots.sh`: copy each addon's `docs/screenshots/<name>.png` into `site/img/` and update the `<img>` sizes (needs `gh` and ImageMagick); `--check` exits 1 while a copy is stale. The weekly Screenshots workflow runs `--check`.
+- `node scripts/og.js`: redraw `site/og.png`, the share card, with every addon's icon. Run it after adding an addon or changing an icon.
 - `python3 scripts/sync-credits.py`: rebuild the Made with players section in `site/index.html` from each addon's `THIRD_PARTY.md` on main; `--check` exits 1 while it is stale. The weekly Screenshots workflow runs `--check`.
 
 CI (`ci.yml`) runs `workflows` (actionlint, zizmor), `secrets` (gitleaks), `tests` (`scripts/gate`) and `browser` (`npm run browser`) on every pull request that is not a draft; the ruleset requires all four by name.
