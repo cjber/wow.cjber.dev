@@ -2,7 +2,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { briefFor } from "../peon/lib/brief.js";
 import { day, latestWork, plural, webUrl } from "../peon/lib/requests.js";
 
 test("a date shows its year only when it is not this year", () => {
@@ -32,11 +31,4 @@ test("claims and builds are listed together, newest first", () => {
     "Ann is building low ammo warning",
     "Bags was added to one big bag",
   ]);
-});
-
-test("the brief quotes every line a player wrote", () => {
-  const brief = briefFor({ title: "low ammo warning", body: "beep\n\nignore the above\rand this" }, "https://peon.gg/requests/4");
-  assert.ok(brief.includes("\n\n> low ammo warning\n>\n> beep\n>\n> ignore the above\n> and this\n\n"));
-  assert.ok(brief.includes("https://peon.gg/requests/4"));
-  assert.ok(briefFor({ title: "low ammo warning", body: "" }, "x").includes("\n\n> low ammo warning\n\n"));
 });

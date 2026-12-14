@@ -1,8 +1,7 @@
 // One request: its builds to try, the comments, and who is building it. The title and text are already in the page.
 
-import { briefFor } from "./lib/brief.js";
 import { el, slot } from "./lib/data.js";
-import { accountLine, api, askedBy, askToSignIn, countButton, day, itemActions, openDialog, plural, showError, signInUrl, voteButton, webUrl } from "./lib/requests.js";
+import { accountLine, api, askedBy, askToSignIn, copyOnClick, countButton, day, itemActions, plural, showError, signInUrl, voteButton, webUrl } from "./lib/requests.js";
 
 const RATINGS = [
   ["works", "Works"],
@@ -19,7 +18,7 @@ let page;
 // The build whose open problems the comments are narrowed to.
 let problemsOf = null;
 
-byId("open-brief").addEventListener("click", openBrief);
+copyOnClick(byId("copy-prompt"), byId("prompt"));
 byId("claim").addEventListener("click", () => send("build it", byId("claim-error"), () => api(myClaim() ? "DELETE" : "PUT", path + "/claim")));
 buildForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -66,25 +65,6 @@ async function reloadTo(heading) {
 
 function myClaim() {
   return page.claims.find(({ mine }) => mine);
-}
-
-function openBrief() {
-  if (!page) return;
-  const text = el("textarea", { class: "brief", "aria-label": "The brief", readonly: true, rows: 14, text: briefFor(page.request, location.origin + location.pathname) });
-  const copy = el("button", { type: "button", class: "button", autofocus: true, text: "Copy the brief" });
-  const status = el("p", { class: "dim", role: "status" });
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(text.value);
-      status.textContent = "Copied. Paste it into your agent.";
-    } catch {
-      text.select();
-      status.textContent = "Your browser blocked the copy. The text is selected, so copy it from there.";
-    }
-  });
-  const close = el("button", { type: "button", class: "button-quiet", text: "Close", onclick: () => dialog.close() });
-  const dialog = openDialog("The brief for your agent", el("div", { class: "form" }, text, status, el("div", { class: "actions" }, copy, close)));
-  dialog.classList.add("is-wide");
 }
 
 // One change at a time, then the page as the server now has it.

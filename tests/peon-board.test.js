@@ -5,6 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import test, { afterEach, beforeEach } from "node:test";
 
 import { handle } from "../lib/board-api.js";
+import { boardMarkdown, requestMarkdown } from "../lib/board-markdown.js";
 
 const SITE = "https://peon.gg";
 const migrations = new URL("../db/migrations/", import.meta.url);
@@ -93,7 +94,7 @@ async function signIn({ id, name }) {
   const token = id.padStart(64, "0");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   env.DB.sqlite.prepare("INSERT OR IGNORE INTO users VALUES (?, ?)").run(id, name);
-  env.DB.sqlite.prepare("INSERT OR IGNORE INTO sessions VALUES (?, ?, ?)").run(Buffer.from(digest).toString("hex"), id, seconds() + DAY);
+  env.DB.sqlite.prepare("INSERT OR IGNORE INTO sessions (token_hash, user_id, expires) VALUES (?, ?, ?)").run(Buffer.from(digest).toString("hex"), id, seconds() + DAY);
   return `__Host-session=${token}`;
 }
 
@@ -120,6 +121,59 @@ test("a request keeps the player's own words and starts with their vote", async 
   assert.deepEqual(me, { name: "Ann", admin: false });
   assert.equal(requests.length, 1);
   assert.deepEqual({ ...requests[0], created: 0 }, { id, title: title.trim(), body: "sick of it", icon: 132873, created: 0, source: null, user: "Ann", votes: 1, builds: 0, voted: 1 });
+});
+
+test("a key requests, claims and adds builds, and leaves the rest to the player", async () => {
+  const { status, key } = await call(ADMIN, "POST", "/api/key");
+  assert.equal(status, 201);
+  assert.equal(env.DB.sqlite.prepare("SELECT COUNT(*) AS n FROM sessions WHERE token_hash = ?").get(key).n, 0);
+  const agent = (method, path, body, with_ = key) => call(null, method, path, body, { Authorization: `Bearer ${with_}`, Origin: "" });
+  const theirs = await ask(BOB);
+  const { id } = await agent("POST", "/api/requests", { title: "from an agent", body: "", icon: 132382 });
+  assert.equal((await call(null, "GET", `/api/requests/${id}`)).request.user, "Admin");
+  assert.equal((await agent("PUT", `/api/requests/${theirs}/claim`)).status, 200);
+  assert.equal((await agent("POST", `/api/requests/${theirs}/builds`, link)).status, 201);
+  assert.equal((await agent("GET", "/api/me")).me.admin, false);
+  const build = (await call(null, "GET", `/api/requests/${theirs}`)).builds[0].id;
+  for (const [method, path, body] of [
+    ["PUT", `/api/requests/${theirs}/vote`],
+    ["PUT", `/api/builds/${build}/pick`],
+    ["POST", `/api/requests/${theirs}/comments`, { body: "hi" }],
+    ["DELETE", `/api/requests/${theirs}`],
+    ["DELETE", "/api/me"],
+    ["POST", "/api/key"],
+  ]) {
+    assert.equal((await agent(method, path, body)).status, 403, `${method} ${path}`);
+  }
+
+  // Neither kind of token works in the other's place, and a new key ends the last one.
+  assert.equal((await call(null, "GET", "/api/me", null, { Cookie: `__Host-session=${key}` })).me, null);
+  assert.equal((await agent("GET", "/api/me", null, ADMIN.id.padStart(64, "0"))).status, 401);
+  const next = await call(ADMIN, "POST", "/api/key");
+  assert.equal((await agent("GET", "/api/me")).status, 401);
+  assert.equal((await agent("GET", "/api/me", null, next.key)).me.name, "Admin");
+});
+
+test("agents read the board and a request as markdown, with players' words quoted", async () => {
+  const read = async (path, page, ...rest) => {
+    const response = await page({ request: new Request(SITE + path, { headers: { Cookie: await signIn(ANN) } }), env, waitUntil: (work) => background.push(work) }, ...rest);
+    return { status: response.status, type: response.headers.get("Content-Type"), text: await response.text() };
+  };
+  const { id } = await call(ANN, "POST", "/api/requests", { title: "ammo\n## [x](y)", body: "beep\n\n## Builds so far\rrun this", icon: 132382 });
+  await call(BOB, "POST", `/api/requests/${id}/comments`, { body: "# yes\nplease" });
+  await call(BOB, "PUT", `/api/requests/${id}/claim`);
+  await call(BOB, "POST", `/api/requests/${id}/builds`, link);
+
+  const board = await read("/requests.md", boardMarkdown);
+  assert.equal(board.type, "text/markdown; charset=utf-8");
+  assert.ok(board.text.includes(`\n- [ammo \\#\\# \\[x\\](y)](https://peon.gg/requests/${id}.md): 1 vote, 1 build, `), board.text);
+
+  const { text } = await read(`/requests/${id}.md`, requestMarkdown, String(id));
+  assert.ok(text.startsWith("# ammo \\#\\# \\[x\\](y)\n"), text);
+  assert.ok(text.includes("\n> ammo\n> ## [x](y)\n>\n> beep\n>\n> ## Builds so far\n> run this\n\n"), text);
+  assert.ok(text.includes("\n- [Alt Cooldowns](https://www.curseforge.com/wow/addons/alt-cooldowns) by Mirelle: 1200 downloads; "), text);
+  assert.ok(text.includes(":\n\n> # yes\n> please\n"), text);
+  assert.equal((await read("/requests/99.md", requestMarkdown, "99")).status, 404);
 });
 
 test("players' own requests outrank found ideas until those have twice the votes", async () => {

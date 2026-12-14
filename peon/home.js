@@ -2,7 +2,7 @@
 
 import { el, slot } from "./lib/data.js";
 import { ICON_CHOICES } from "./lib/icon-choices.js";
-import { accountLine, api, askedBy, day, latestWork, plural, showError, signInUrl, voteButton, webUrl } from "./lib/requests.js";
+import { accountLine, api, askedBy, askToSignIn, copyOnClick, day, latestWork, openDialog, plural, showError, signInUrl, voteButton, webUrl } from "./lib/requests.js";
 import { openVillage } from "./lib/village.js";
 
 const FIRST_ROWS = 12;
@@ -32,6 +32,8 @@ ask.addEventListener("submit", (event) => {
 postForm.addEventListener("submit", sendPost);
 byId("post-cancel").addEventListener("click", () => post.close());
 byId("post-sign-in").addEventListener("click", () => sessionStorage.setItem(DRAFT, JSON.stringify(readPost())));
+copyOnClick(byId("copy-prompt"), byId("prompt"));
+byId("get-key").addEventListener("click", getKey);
 order.addEventListener("change", renderRequests);
 byId("show-all").addEventListener("click", () => {
   showAll = true;
@@ -127,6 +129,27 @@ function releasedRow({ request, name, author, image, downloads, picks, created }
     el("span", {}, el("a", { href, text: name }), el("small", { text: [author, plural(downloads, "download"), picks > 0 && `picked by ${plural(picks, "player")}`].filter(Boolean).join(", ") })),
     el("span", { class: "dim", text: day(created) }),
   );
+}
+
+async function getKey() {
+  if (!board.me) return askToSignIn("get a key");
+  showError(byId("key-error"), "");
+  try {
+    const { key } = await api("POST", "/api/key");
+    const code = el("code", { text: key });
+    const copy = el("button", { type: "button", class: "button", text: "Copy" });
+    copyOnClick(copy, code);
+    const close = el("button", { type: "button", class: "button-quiet", text: "Close", onclick: () => dialog.close() });
+    const dialog = openDialog(
+      "A key for your agent",
+      el("p", { text: "Save it as PEON_KEY where your agent runs. It is shown only now, works for 60 days and replaces your last one." }),
+      el("div", { class: "prompt" }, code, copy),
+      el("p", { class: "dim", text: "Whoever has it can request addons, claim them and add builds in your name. It cannot vote." }),
+      el("div", { class: "actions" }, close),
+    );
+  } catch (failure) {
+    showError(byId("key-error"), failure.message);
+  }
 }
 
 function fillIconPicker() {

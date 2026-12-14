@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "build-wow-forever-addon",
+      "type": "skill-md",
+      "description": "Build a World of Warcraft Forever addon that players asked for on peon.gg, and get it ready for CurseForge. Use when someone wants to build a requested addon, names a peon.gg request, or asks which addon is worth making.",
+      "url": "/.well-known/agent-skills/build-wow-forever-addon/SKILL.md",
+      "digest": "sha256:2cc6c7c2e77c11322d278d4b21a79aca6c7053e90c9067f3c67a35b447d6fc3f"
+    }
+  ]
+}

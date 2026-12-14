@@ -60,6 +60,20 @@ export function openDialog(title, ...content) {
   return dialog;
 }
 
+/** Copies the text of `source` when `button` is pressed, and says so on the button. */
+export function copyOnClick(button, source) {
+  button.setAttribute("aria-live", "polite");
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(source.textContent);
+      button.textContent = "Copied";
+    } catch {
+      getSelection().selectAllChildren(source);
+      button.textContent = "Selected";
+    }
+  });
+}
+
 const cancelButton = () => el("button", { type: "button", class: "button-quiet", text: "Cancel", onclick: (event) => event.target.closest("dialog").close() });
 
 export function askToSignIn(action) {
