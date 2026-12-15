@@ -1,7 +1,7 @@
-// Asks the live sites for the things they must always answer. Exits 1 and names what failed.
-// node scripts/smoke.js [peon.gg's origin, such as a preview's]
+// Asks wow.cjber.dev for the things it must always answer. Exits 1 and names what failed.
+// peon.gg is served from cjber/peon.gg, whose own Uptime workflow checks it.
+// node scripts/smoke.js
 
-const peon = new URL(process.argv[2] ?? "https://peon.gg").origin;
 const TRIES = 3;
 const WAIT_MS = 20_000;
 
@@ -16,16 +16,6 @@ async function get(url) {
 }
 
 const CHECKS = {
-  [`${peon}/`]: async (url) => {
-    const response = await get(url);
-    ok(response.headers.get("content-security-policy")?.includes("default-src 'none'"), "has no content security policy");
-    ok((await response.text()).includes('id="requests"'), "is not the board");
-  },
-  // Reads the database, so it fails when a migration is missing too.
-  [`${peon}/api/board`]: async (url) => ok((await (await get(url)).json()).requests.length > 0, "lists no requests"),
-  [`${peon}/api/leaders`]: async (url) => ok((await (await get(url)).json()).month, "has no leaderboard"),
-  [`${peon}/requests.md`]: async (url) => ok((await (await get(url)).text()).includes("/requests/"), "lists no requests"),
-  [`${peon}/llms.txt`]: get,
   "https://wow.cjber.dev/": get,
   "https://wow.cjber.dev/stats.json": async (url) => ok((await (await get(url)).json()).total > 0, "has no download count"),
 };
