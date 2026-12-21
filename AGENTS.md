@@ -18,7 +18,7 @@ CI (`ci.yml`) runs `workflows` (actionlint, zizmor), `secrets` (gitleaks), `test
 
 ## peon.gg
 
-peon.gg is developed and released from [cjber/peon.gg](https://github.com/cjber/peon.gg). The copy here (`peon/`, the board code in `lib/`, `db/` and their tests) does not deploy to it, so make peon.gg changes in that repository; CI still runs the copy's tests. `db/wrangler.jsonc` here names peon.gg's production database, so do not apply these migrations or run the database steps in `docs/operations.md` from this repository.
+peon.gg is developed and released from [cjber/peon.gg](https://github.com/cjber/peon.gg). The copy here (`peon/`, the board code in `lib/`, `db/` and their tests) does not deploy to it, so make peon.gg changes in that repository; CI still runs the copy's tests. `db/wrangler.jsonc` here names peon.gg's production database, so do not apply these migrations from this repository.
 
 ## Standards
 
