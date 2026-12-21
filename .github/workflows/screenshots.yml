@@ -55,6 +55,6 @@ jobs:
           persist-credentials: false
       - if: needs.check.result != 'success'
         run: |
-          scripts/alert-issue.sh failed "A site image or the Made with players section no longer matches the addons' current renders. From a fresh worktree run scripts/sync-screenshots.sh and python3 scripts/sync-credits.py, review the changed images, and ship them together. The sources are generated renders, not in-game captures."
+          scripts/alert-issue.sh failed "A site image or the Made with players section no longer matches the addons' current renders. From a fresh worktree run scripts/sync-screenshots.sh and python3 scripts/sync-credits.py, review the changed images with their alt text and captions, and ship them together."
       - if: needs.check.result == 'success'
         run: scripts/alert-issue.sh passed
