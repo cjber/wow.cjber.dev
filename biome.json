@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["functions/**/*.js", "lib/**/*.js", "peon/**/*.js", "tests/**/*.js", "e2e/**/*.js", "scripts/**/*.js"]
+    "includes": ["functions/**/*.js", "lib/**/*.js", "scripts/**/*.js", "tests/**/*.js", "playwright.config.js"]
   },
   "formatter": {
     "indentStyle": "space",

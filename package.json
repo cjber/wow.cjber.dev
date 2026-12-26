@@ -7,10 +7,9 @@
   "scripts": {
     "gate": "scripts/gate",
     "format": "biome check --write",
-    "browser": "playwright test --config e2e/playwright.config.js"
+    "test:browser": "playwright test"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.66.1",
     "wrangler": "4.176.0"

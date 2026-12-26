@@ -2,16 +2,11 @@
 
 [![CI](https://github.com/cjber/wow.cjber.dev/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cjber/wow.cjber.dev/actions/workflows/ci.yml) [![Uptime](https://github.com/cjber/wow.cjber.dev/actions/workflows/uptime.yml/badge.svg?branch=main)](https://github.com/cjber/wow.cjber.dev/actions/workflows/uptime.yml)
 
-The site for the World of Warcraft: Forever addons by Cillian Berragan, served at https://wow.cjber.dev. [peon.gg](https://peon.gg) is built and released from [cjber/peon.gg](https://github.com/cjber/peon.gg); the copy of it here deploys nowhere.
+The site for the World of Warcraft: Forever addons by Cillian Berragan, served at https://wow.cjber.dev.
 
 Cloudflare Pages (project `wow-cjber-dev`) deploys `site/` from `main` as is: static HTML, CSS and images, with no build step. Pages Functions in `functions/` add the live download counts.
-To work on it, run `npm ci`, `npm run gate` and `npm run browser`. [docs/operations.md](docs/operations.md) covers releases and alerts.
 
-The icons in `peon/icons/` are the game's own, named by their file ID and fetched from [wago.tools](https://wago.tools/), and the village in `peon/village/` is rendered from the game's models. Both belong to Blizzard Entertainment and are outside this repository's MIT licence.
-
-![The home page with a form to request an addon beside a village where a house is being built](docs/screenshots/home.webp)
-
-![The request form, with the versions of the game and optional questions about what happens now and what the player wants instead](docs/screenshots/request.webp)
+To work on the site, run `npm ci` and `npm run gate`. [docs/operations.md](docs/operations.md) covers releases and alerts.
 
 Screenshots under `site/img/` are copies of each addon's `docs/screenshots/<name>.png`. After an addon's screenshots change, run `scripts/sync-screenshots.sh` (needs `gh` and ImageMagick) to replace the stale ones and their `<img>` sizes; `--check` exits 1 while any copy is stale, and the weekly Screenshots workflow runs it.
 
