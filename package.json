@@ -6,7 +6,8 @@
   },
   "scripts": {
     "gate": "scripts/gate",
-    "format": "biome check --write"
+    "format": "biome check --write",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
